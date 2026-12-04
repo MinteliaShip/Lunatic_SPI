@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AZUL 適性検査トレーニング</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Noto+Sans+JP:wght@400;500;700&family=Outfit:wght@600;700&family=M+PLUS+Rounded+1c:wght@400;700;800&family=Shippori+Mincho+B1:wght@800&display=swap" rel="stylesheet">
+<style>
+/*CSS*/
+</style>
+</head>
+<body class="skin">
+<section id="scr-skin" class="scr on">
+  <header class="sk-head"><div class="sk-logo"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#1f5eff"/><path d="M8 17l5 5 11-12" stroke="#fff" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>AZUL</b> 適性検査トレーニング</span></div><span id="sk-snd"></span></header>
+  <main class="sk-main" id="sk-main"></main>
+</section>
+
+<section id="scr-title" class="scr">
+  <svg class="sky" id="sky" aria-hidden="true"></svg>
+  <div class="ti-wrap">
+    <div class="ti-head">
+      <h1 class="ttl"><small>ルナティック</small>リアル麻雀</h1>
+      <p>月見ヶ丘大学の麻雀サークル「ルナティック」。おかしな四人の少女を倒して、月の女王・樋乃に挑め。</p>
+      <div class="ti-menu">
+        <button class="btn main" id="btn-new">はじめから</button>
+        <button class="btn" id="btn-cont">つづきから</button>
+        <button class="btn" id="btn-cast">キャラ紹介</button>
+        <button class="btn" id="btn-mini">ミニゲーム</button>
+        <button class="btn" id="btn-rule">ルール</button>
+        <button class="btn" id="btn-set">設定</button>
+        <button class="btn" id="btn-spell">復活の呪文</button>
+        <button class="btn" id="btn-skin">表の画面へ</button>
+        <span id="ti-snd"></span>
+      </div>
+    </div>
+    <div class="ti-pic" aria-hidden="true">
+      <div class="moon"></div>
+      <div class="girls" id="ti-girls"></div>
+      <div class="boss" id="ti-boss"></div>
+    </div>
+  </div>
+  <div class="ti-foot">登場人物は全員20〜21歳。セーブはこのブラウザに保存されます。<span id="ver"></span></div>
+</section>
+
+<section id="scr-map" class="scr">
+  <div class="bar">
+    <h2 class="ttl" id="mp-title">ステージ1</h2>
+    <span class="mp-stg" id="mp-stg"></span>
+    <span class="chip" id="mp-name"></span>
+    <span class="chip" id="mp-shard"></span>
+    <span class="chip pt" id="mp-pt"></span>
+    <span id="mp-snd"></span>
+    <span class="sp"></span>
+    <button class="btn sm main" id="mp-mini">ミニゲーム</button>
+    <button class="btn sm" id="mp-rule">ルール</button>
+    <button class="btn sm" id="mp-set">設定</button>
+    <button class="btn sm" id="mp-back">タイトル</button>
+  </div>
+  <div class="map-body">
+    <div class="board" id="board"></div>
+    <p class="map-hint">光っているマスを選んで進もう。右に伸びる道は寄り道です。</p>
+  </div>
+</section>
+
+<section id="scr-talk" class="scr">
+  <div class="tk-bg" id="tk-bg" aria-hidden="true"><div class="win"></div><div class="floor"></div></div>
+  <div class="tk-veil" aria-hidden="true"></div>
+  <div class="stand"><div class="slot" id="slot-l"></div><div class="slot" id="slot-r"></div></div>
+  <div class="tk-cg" id="tk-cg" hidden></div>
+  <div class="tk-choice" id="tk-choice" hidden></div>
+  <div class="tk-flash" id="tk-flash" aria-hidden="true"></div>
+  <div class="talk-ui"><button class="tk-btn" id="tk-auto" aria-pressed="false">AUTO</button><button class="tk-btn" id="tk-log">LOG</button><button class="tk-btn" id="tk-skip">SKIP</button></div>
+  <div class="tbox" aria-live="polite"><div class="tb-name"><i aria-hidden="true"></i><span id="tb-name"></span></div><p id="tb-text"></p><span class="nx" aria-hidden="true"></span></div>
+  <div class="tk-logv" id="tk-logv" hidden><div class="tk-logh"><b>LOG</b><button class="tk-btn" id="tk-logx">CLOSE</button></div><div class="tk-logl" id="tk-logl"></div></div>
+</section>
+
+<section id="scr-battle" class="scr">
+  <div class="b2-top" id="bt-top"></div>
+  <div class="b2-opps" id="bt-opps"></div>
+  <div class="b2-table" id="bt-mid"></div>
+  <div class="b2-me" id="bt-me"></div>
+</section>
+
+<section id="scr-mini" class="scr">
+  <div class="bar"><h2 class="ttl" id="mg-title">ミニゲーム</h2><span class="chip">のこり <b id="mg-time">0</b>秒</span><span class="chip">スコア <b id="mg-score">0</b></span><span class="sp"></span><button class="btn sm" id="mg-quit">やめる</button></div>
+  <div class="mg-tbar"><i id="mg-bar"></i></div>
+  <div class="mg-body" id="mg-body"></div>
+</section>
+
+<section id="scr-spi" class="scr" aria-label="適性検査">
+  <header class="ts-head"><button class="ts-quit" id="ts-quit">中断</button><b class="ts-title" id="ts-title"></b><span class="ts-sp"></span>
+    <div class="ts-legend"><span><i class="o"></i>進捗</span><span><i class="g"></i>経過時間</span></div><div class="ts-ind" id="ts-ind"></div></header>
+  <main class="ts-main" id="ts-body"></main>
+  <footer class="ts-foot"><span class="ts-count" id="ts-count"></span><button class="ts-next" id="ts-next">次へ</button></footer>
+</section>
+
+<section id="scr-shogi" class="scr">
+  <div class="sg-wrap"><div class="sg-top" id="sg-top"></div><div class="sg-board" id="sg-board"></div><div class="sg-bottom" id="sg-bottom"></div></div>
+</section>
+
+<section id="scr-crash" class="scr">
+  <div class="sc">サービスコール</div>
+  <p>ERROR 0310　係員をお呼びください</p>
+  <p id="crash-save">セーブしています……</p>
+  <div class="bar2"><i id="crash-bar"></i></div>
+</section>
+
+<section id="scr-end" class="scr">
+  <h2 class="ttl">最終クリア</h2>
+  <div class="row5" id="end-row"></div>
+  <p id="end-msg"></p>
+  <p>ルナティックリアル麻雀　おしまい</p>
+  <button class="btn main" id="end-title">タイトルへ</button>
+</section>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="box" id="modal-box"></div></div>
+
+<script>
+/*JS*/
+</script>
+</body>
+</html>
