@@ -654,3 +654,8 @@ body.skin .fl-lv{color:var(--s-sub)}
 .end-list li.got{border-color:var(--gold);background:rgba(255,216,107,.12)}
 .end-list li small{opacity:.8}
 @media(max-width:480px){.b2-acts{flex-wrap:wrap;gap:6px}.b2-act{min-width:70px;padding:0 10px;font-size:16px}}
+
+.vc-list{display:grid;gap:8px;margin-top:8px}
+.vc-row{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:8px;align-items:center}
+.vc-row b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vc-row select{min-width:0;height:38px;border-radius:8px;padding:0 6px}

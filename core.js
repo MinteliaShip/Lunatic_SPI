@@ -91,23 +91,42 @@ const talkStat = v => Object.entries(flags()).filter(([k, x]) => k.startsWith('c
 const VOICE = {
   ok: typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined',
   list() { return this.ok ? speechSynthesis.getVoices().filter(v => /^ja/i.test(v.lang)) : []; },
+  // 女性の声だけ（名前で男性の声を除く。Mac/iPhone：Otoya・Hattori、Windows：Ichiro・Keita など）
+  female() {
+    const male = /otoya|hattori|ichiro|keita|daichi|naoki|takumi|masaru|kenji|shinji|male|男性/i;
+    const all = this.list();
+    const f = all.filter(v => !male.test(v.name));
+    return f.length ? f : all;
+  },
+  // キャラに割り当てる声：設定で選んだ声 → assets.js の name 指定 → 女性の声をキャラごとに順番に割り振り
+  ORDER: ['harumi', 'narumi', 'chikako', 'aiko', 'hiino', 'kanatarou', 'P', 'N'],
+  voiceFor(sp) {
+    const vs = this.female();
+    if (!vs.length) return null;
+    const want = (G.settings.voiceMap || {})[sp];
+    if (want) { const v = vs.find(x => x.name === want); if (v) return v; }
+    const c = ASSETS.voice[sp] || {};
+    if (c.name) { const v = vs.find(x => x.name.includes(c.name)); if (v) return v; }
+    const i = Math.max(0, this.ORDER.indexOf(sp));
+    return vs[i % vs.length];
+  },
   stop() { if (this.ok) speechSynthesis.cancel(); },
   // 読み方の辞書を当て、「日美（はるみ）」のような読みがなの重複を消す
   text(t) {
-    let s = String(t).replace(/（[ぁ-ゖー・]+）/g, '');
+    let s = String(t).replace(/（[ぁ-ゖァ-ヺー・]+）/g, '');
     for (const [k, v] of Object.entries(ASSETS.yomi || {})) s = s.split(k).join(v);
     return s.replace(/[　]+/g, '、');
   },
-  speak(t, sp, onend) {
-    if (!this.ok || !G.settings.voice) return false;
+  speak(t, sp, onend, force) {
+    if (!this.ok || (!G.settings.voice && !force)) return false;
     const say = this.text(t);
     if (!/[^\s、。！？!?…―ー（）()「」]/.test(say)) return false;
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(say);
     const c = ASSETS.voice[sp] || ASSETS.voice._ || {};
-    const vs = this.list();
     u.lang = 'ja-JP';
-    if (vs.length) u.voice = (c.name && vs.find(v => v.name.includes(c.name))) || vs[(c.pick || 0) % vs.length];
+    const v = this.voiceFor(sp);
+    if (v) u.voice = v;
     u.pitch = c.pitch ?? 1; u.rate = Math.min(2, (c.rate ?? 1) * Math.max(0.8, Math.min(1.5, G.settings.speed)));
     u.volume = G.settings.vol ?? 0.7;
     u.onend = u.onerror = () => onend && onend();

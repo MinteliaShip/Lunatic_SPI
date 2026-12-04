@@ -2,7 +2,7 @@
    形式1（v1.6.0）：ひらがな。番号で記録（当時の並び順を下に固定して保存）
    形式2（v1.7.0〜）：英数字（Base64）またはひらがな。名前で記録するので、分野やマスが増えても読める
    新しい版は、過去のすべての形式を読み込めるようにする。 */
-const APP_VERSION = '1.18.0';
+const APP_VERSION = '1.18.3';
 const SPELL_FMT = 2;
 const KANA = 'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわんがぎぐげござじずぜぞだでどばびぶべぼぱ';
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';

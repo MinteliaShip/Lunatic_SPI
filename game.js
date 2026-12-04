@@ -154,6 +154,35 @@ function showEnding() {
   const shard = G.save.shards.length >= 2 && (e.id === 'normal' || e.id === 'friend');
   $('#end-msg').innerHTML = `<b class="end-name">${esc(e.name)}</b>${shard ? '<br>月のかけらを二つ集め、樋乃の本当の気持ちを知った。' : ''}<br><small>エンド回収 ${got} / ${ENDINGS.length}　会話の選択肢しだいで、別の結末があるかも……？</small>`;
 }
+/* キャラの声：端末にある日本語の女性の声から、キャラごとに選ぶ（▶で試し聞き） */
+const VOICE_SAMPLE = { P: 'わたしが、新入りの{P}です。', N: '月見ヶ丘大学、旧サークル棟の三階。', harumi: 'ちょっと聞いてよ！　インドが山田になってんだよ！', narumi: 'ごきげんよう。夏じゃない、春の陽だった。', chikako: 'トヨタのヴィッツ、2008年式。とても可愛いんです。', aiko: '……ふぁ。夢の中で、十万局打った。', hiino: 'いい？　牌は、やさしく握ること。', kanatarou: '次はこの牌を切るといいよ！' };
+async function voiceMenu() {
+  const vs = VOICE.female();
+  const ids = ['harumi', 'narumi', 'chikako', 'aiko', 'hiino', 'kanatarou', 'P', 'N'];
+  const map = { ...(G.settings.voiceMap || {}) };
+  const label = id => (id === 'P' ? `${esc(pname())}（主人公）` : id === 'N' ? 'ナレーション' : esc(CHARS[id].name));
+  const auto = id => (VOICE.voiceFor(id) || {}).name || '';
+  const html = `<h3>キャラの声</h3>
+    ${vs.length ? `<p><small>この端末の日本語の女性の声：${vs.length}種類。「自動」はキャラごとに別の声を順番に割り振ります。声が少ない端末では、声の高さと速さで話し分けます。</small></p>
+    <div class="vc-list">${ids.map(id => `<div class="vc-row"><b>${label(id)}</b>
+      <select data-vc="${id}" aria-label="${label(id)}の声"><option value="">自動（${esc(auto(id))}）</option>${vs.map(v => `<option value="${esc(v.name)}" ${map[id] === v.name ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select>
+      <button class="btn sm" data-vt="${id}" aria-label="${label(id)}の声を試す">▶</button></div>`).join('')}</div>`
+    : '<p>この端末には日本語の声が見つかりませんでした。端末の設定で日本語の音声を追加すると使えます。</p>'}`;
+  const p = modal(html, [{ t: '戻る', v: false }, { t: '保存', v: () => { $('#modal-box').querySelectorAll('[data-vc]').forEach(s => { if (s.value) map[s.dataset.vc] = s.value; else delete map[s.dataset.vc]; }); return true; }, main: true }]);
+  const box = $('#modal-box');
+  box.querySelectorAll('[data-vt]').forEach(b => b.addEventListener('click', () => {
+    const id = b.dataset.vt;
+    const sel = box.querySelector(`[data-vc="${id}"]`).value;
+    const keep = G.settings.voiceMap;
+    G.settings.voiceMap = { ...(keep || {}), [id]: sel || undefined };
+    if (!sel) delete G.settings.voiceMap[id];
+    VOICE.speak(fill(VOICE_SAMPLE[id] || 'テストです。'), id, null, true);
+    G.settings.voiceMap = keep;
+  }));
+  const ok = await p;
+  VOICE.stop();
+  if (ok) { G.settings.voiceMap = map; store(); }
+}
 /* エンド回収：見たエンドの名前と、まだのエンドのヒント */
 function endingList() {
   const got = G.settings.endings || [];
@@ -211,7 +240,7 @@ async function settings() {
     <div class="field"><label class="ck"><input type="checkbox" id="set-navi" ${s.navi ? 'checked' : ''}>AIナビ（かなたろうちゃんが次に切る牌を教えてくれる）</label></div>
     <div class="field"><label class="ck"><input type="checkbox" id="set-tap2" ${s.tap2 ? 'checked' : ''}>2回タップで打牌（スマホでの誤タップ防止）</label></div>
     <div class="field"><label class="ck"><input type="checkbox" id="set-voice" ${s.voice ? 'checked' : ''} ${VOICE.ok ? '' : 'disabled'}>会話の読み上げ（フルボイス・端末の音声合成）${VOICE.ok ? '' : '<small>　この端末では使えません</small>'}</label></div>`,
-  [{ t: '復活の呪文', v: 'spell' }, { t: 'データ消去', v: () => {
+  [{ t: '復活の呪文', v: 'spell' }, ...(VOICE.ok ? [{ t: 'キャラの声', v: 'voices' }] : []), { t: 'データ消去', v: () => {
     const box = $('#modal-box');
     if (!box.dataset.confirm) { box.dataset.confirm = '1'; box.querySelectorAll('.row .btn')[1].textContent = '本当に消す？'; return 'keep'; }
     delete box.dataset.confirm;
@@ -220,6 +249,7 @@ async function settings() {
   const res = ok;
   if (res === 'wiped') { renderTitle(); return; }
   if (res === 'spell') { await spellMenu(); return; }
+  if (res === 'voices') { await voiceMenu(); return settings(); }
   if (res && typeof res === 'object') { Object.assign(G.settings, res); store(); }
 }
 
