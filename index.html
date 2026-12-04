@@ -665,6 +665,11 @@ body.skin .fl-lv{color:var(--s-sub)}
 .end-list li small{opacity:.8}
 @media(max-width:480px){.b2-acts{flex-wrap:wrap;gap:6px}.b2-act{min-width:70px;padding:0 10px;font-size:16px}}
 
+.vc-list{display:grid;gap:8px;margin-top:8px}
+.vc-row{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:8px;align-items:center}
+.vc-row b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vc-row select{min-width:0;height:38px;border-radius:8px;padding:0 6px}
+
 </style>
 </head>
 <body class="skin">
@@ -2393,20 +2398,21 @@ const ASSETS = {
   bgm: {},
   se: {},
   chara: {},
-  // 読み上げの声：キャラごとの高さ(pitch 0〜2)・速さ(rate)。name で端末の声の名前の一部を指定、pick で何番目の日本語の声を使うか
+  // 読み上げの声：キャラごとの高さ(pitch 0〜2)・速さ(rate)。name で端末の声の名前の一部を指定（例 'Kyoko'）。
+  // 声そのものは、設定の「キャラの声」で選んだもの → name → 女性の声を順番に割り振り、の順で決まる
   voice: {
     _: { pitch: 1, rate: 1 },
-    N: { pitch: 0.95, rate: 1.0, pick: 1 },
+    N: { pitch: 1.0, rate: 1.0 },
     P: { pitch: 1.15, rate: 1.05 },
     harumi: { pitch: 1.45, rate: 1.2 },
-    narumi: { pitch: 0.95, rate: 0.95 },
+    narumi: { pitch: 1.1, rate: 0.95 },
     chikako: { pitch: 1.05, rate: 0.9 },
     aiko: { pitch: 1.3, rate: 0.82 },
     kanatarou: { pitch: 1.7, rate: 1.1 },
-    hiino: { pitch: 0.8, rate: 0.88 },
+    hiino: { pitch: 0.92, rate: 0.88 },
   },
   // 読み上げの読み方辞書（漢字の名前などを正しく読ませる）
-  yomi: { '晟美': 'なるみ', '慎子': 'ちかこ', '藍子': 'あいこ', '日美': 'はるみ', '樋乃': 'ひいの', '金太郎': 'かなたろう', '古林': 'ふるばやし', '田所浩二': 'たどころこうじ', '114514': 'いいよこいよ', '!?': '？', '!!': '！' },
+  yomi: { '晟美': 'たいみー', '慎子': 'ちかこ', '藍子': 'あいこ', '日美': 'はるみ', '樋乃': 'ひいの', '金太郎': 'かなたろう', '古林': 'ふるばやし', '田所浩二': 'たどころこうじ', '114514': 'いいよこいよ', '!?': '？', '!!': '！' },
 };
 
 /* ===== キャラクター（オリジナルSVG立ち絵） ===== */
@@ -2416,9 +2422,9 @@ const CHARS = {
   harumi: { name: '日美', kana: 'はるみ', age: 21, hair: '#f4c542', hair2: '#d39a1f', eye: '#e0662b', style: 'short', outfit: '#ff8a4c', trim: '#fff1c9', acc: ['sun'],
     prof: '21歳。元気でせっかち。字がとにかく汚い。略しすぎる文章で人を震え上がらせる天才。',
     q: { start: ['山田の力、見せてやる！', '先生、指揮して！　……ブルアカの話ね。', 'いいゾ〜これ。さっさと卓につけ！'], riichi: ['リーチ！ 地図より正確な待ちだよ！', 'リーチ！　遺書の代筆、あたしの字でしてあげようか？', 'リーチ！　ヘイロー、光ってきた！'], win: ['日美の勝ちっ！', 'やったぜ。', 'ご愁傷さま。点棒の葬式は家族葬でいい？'], hit: ['うっそ!?', 'ファッ!?', 'あたしの点棒、天に召されました……。'] } },
-  narumi: { name: '晟美', kana: 'なるみ', age: 21, hair: '#ef7d3a', hair2: '#c45a1c', eye: '#2f8a5d', style: 'pony', outfit: '#2d3a74', trim: '#ffffff', acc: ['scrunchie'],
-    prof: '21歳。思い込みが激しいムードメーカー。架空の紳士プロ「ジェントルマン古林」に心酔している。',
-    q: { start: ['ごきげんよう。', 'メインシステム、紳士モード起動。', '僚機へ。これより作戦空域に入る。'], riichi: ['紳士のリーチでございます。', 'フォックス・ツー……いや、リーチ。', 'シールド・トリガーに警戒されたし。'], win: ['失礼、アガりです。', 'ミッション完了。報酬は点棒で。', 'スプラッシュ・ワン。……紳士的に撃墜。'], hit: ['ブッチャリ……', '機体損傷……APが……', 'メーデー、メーデー……'] } },
+  narumi: { name: '晟美', kana: 'タイミー', age: 21, hair: '#ef7d3a', hair2: '#c45a1c', eye: '#2f8a5d', style: 'pony', outfit: '#2d3a74', trim: '#ffffff', acc: ['scrunchie'],
+    prof: '21歳。思い込みが激しいムードメーカー。架空の紳士プロ「ジェントルマン古林」に心酔している。紳士を名乗るが、中身はアーマード・コアとエースコンバットとデュエマを愛する淫夢厨。',
+    q: { start: ['ごきげんよう。', 'メインシステム、紳士モード起動。', '僚機へ。これより作戦空域に入る。', '夏じゃない、春の陽だった。……対局を始めよう。'], riichi: ['紳士のリーチでございます。', 'フォックス・ツー……いや、リーチ。', 'シールド・トリガーに警戒されたし。'], win: ['失礼、アガりです。', 'ミッション完了。報酬は点棒で。', 'スプラッシュ・ワン。……紳士的に撃墜。', 'おまえ、やりますねぇスギィ！　……失礼、わたしがアガった。'], hit: ['ブッチャリ……', '機体損傷……APが……', 'メーデー、メーデー……', 'ファッ!?'] } },
   chikako: { name: '慎子', kana: 'ちかこ', age: 20, hair: '#25213a', hair2: '#120f22', eye: '#6a5ad8', style: 'long', outfit: '#7fa6d6', trim: '#e8f0ff', acc: ['glasses'],
     prof: '20歳。物静かな眼鏡っ子。愛車のヴィッツ（2008年式）の話になると止まらない。',
     q: { start: ['シートベルト、締めてください。', 'ただの麻雀には興味ありません。……一度言ってみたかったんです。', '今日は前戯なしで、いきなり本番です。'], riichi: ['リーチ。燃費重視で。', 'リーチ。……ここからは奥まで攻めます。', 'リーチ。検索履歴は見ないでくださいね。'], win: ['コンパクトにまとめました。', '……すごく、大きいです。点数が。', '気持ちよかったです。アガりが。'], hit: ['エンスト……しました。', '……入っちゃいました。ロンが。', 'うしろから突かれるなんて……。車の話です。'] } },
@@ -2615,15 +2621,18 @@ const SCRIPTS = {
   s1narumi: [
     ['N', '', '次の部屋では、付け髭とシルクハットの女の子が待っていた。'],
     ['narumi', 'g', 'ごきげんよう。わたくし、ジェントルマン古林でございます。', 'gentleman'],
-    ['P', 's', '……晟美さん、だよね？'],
+    ['P', 's', '……晟美（タイミー）さん、だよね？'],
     ['narumi', 'g', '紳士とは、アーマード・コアで機体を組むときも、エースコンバットで敵機を落とすときも、礼を欠かさぬ者。', 'gentleman'],
     ['P', 'n', 'たとえが全部、戦闘してる……。'],
     ['narumi', 'n', 'いいえ、ジェントルマン古林。麻雀プロ（自称）です。紳士は決して、相手の捨て牌でアガらない。', 'gentleman'],
     ['narumi', 'h', 'つまり、ロンはしない！　ツモ一本で勝つのが紳士の流儀！', 'gentleman'],
+    ['narumi', 'g', 'それから、紳士のたしなみとして語録も少々。……夏じゃない、春の陽だった。', 'gentleman'],
+    ['P', 's', '急にポエム!?'],
+    ['narumi', 'h', '分かる者には分かる。分からない者は、そのままでいてほしい。', 'gentleman'],
     ['P', 'n', 'それ、ただの縛りプレイじゃ……。'],
     { choice: [
       { t: '紳士のこだわり、ちょっと素敵かも。', v: 'B', then: [['P', 'h', '紳士のこだわり、ちょっと素敵かも。'], ['narumi', 'h', '分かってくれるかい！　君とは良い対局ができそうだ。', 'gentleman']] },
-      { t: 'あっ、そっかぁ……（ロンしない紳士）', v: 'C', then: [['P', 'n', 'あっ、そっかぁ……（ロンしない紳士）'], ['narumi', 's', '今の「あっ、そっかぁ」、なぜか背筋が寒くなったのだが。', 'gentleman']] },
+      { t: 'あっ、そっかぁ……（ロンしない紳士）', v: 'C', then: [['P', 'n', 'あっ、そっかぁ……（ロンしない紳士）'], ['narumi', 'h', 'ほう、「あっ、そっかぁ」……。君、分かる口だね。おまえ、やりますねぇスギィ！', 'gentleman']] },
       { t: '縛りがあっても勝つのが一流。わたしみたいにね。', v: 'A', then: [['P', 'g', '縛りがあっても勝つのが一流。わたしみたいにね。'], ['narumi', 'g', 'ほう……！　君、なかなか紳士的な傲慢さだ。', 'gentleman']] },
     ], to: 'ch_s1narumi' },
     ['narumi', 'g', 'さあ、紳士の対局を始めよう。晟美こと古林、21歳！', 'gentleman'],
@@ -2632,6 +2641,7 @@ const SCRIPTS = {
     ['narumi', 'd', '紳士は……負けても……帽子を取って一礼するもの……あっ、ヒゲ取れた。'],
     ['narumi', 'h', '次は慎子だね。クールに見えて、車の話になると止まらないから気をつけて。'],
     ['narumi', 'h', '次はデュエマで勝負だ。紳士の切り札、ボルメテウスを見せてあげよう。', 'gentleman'],
+    ['narumi', 'g', '……夏じゃない、春の陽だった。負けた日の夕焼けは、いつもそう見える。', 'gentleman'],
   ],
   s1narumi_lose: [['narumi', 'g', '失礼、紳士の勝利です。', 'gentleman']],
 
@@ -2740,10 +2750,11 @@ const SCRIPTS = {
     ['P', 's', '終電のドアが閉まる音の話？'],
     ['narumi', 'g', 'そう。「プシュー……ブッチャリ」。これが正解。ジェントルマン古林もそう言っていた。'],
     ['narumi', 'g', 'ACのブースト音、エースコンバットのミサイル警報、そして終電の「ブッチャリ」。紳士の三大名音だ。'],
+    ['narumi', 'h', '四大名音にするなら、四つ目は語録の「ファッ!?」。これは譲れない。'],
     ['harumi', 'n', '言ってないと思うよ。'],
     ['harumi', 'g', 'その三つ、聞いたら全力で逃げたほうがいいやつじゃん。'],
     { choice: [
-      { t: 'ファッ!?　ブッチャリ!?', v: 'C', then: [['P', 's', 'ファッ!?　ブッチャリ!?'], ['narumi', 's', '驚き方が独特すぎる！　駅員さんがこっちを見ているぞ！']] },
+      { t: 'ファッ!?　ブッチャリ!?', v: 'C', then: [['P', 's', 'ファッ!?　ブッチャリ!?'], ['narumi', 'h', 'いい「ファッ!?」だ……！　おまえ、やりますねぇスギィ。駅員さんがこっちを見ているけど。']] },
       { t: 'わたしは「きらりーん」派かな。でも「ブッチャリ」も分かる。', v: 'B', then: [['P', 'n', 'わたしは「きらりーん」派かな。でも「ブッチャリ」も分かる。'], ['narumi', 'h', '両方の意見を聞く……君こそ真の紳士だ。']] },
       { t: 'どっちでもいいわ。勝ったわたしが言う音が正解になるんだから。', v: 'A', then: [['P', 'g', 'どっちでもいいわ。勝ったわたしが言う音が正解になるんだから。'], ['narumi', 'g', '勝者が歴史を作る、か……。紳士として、受けて立とう！']] },
     ], to: 'ch_s2narumi' },
@@ -2825,6 +2836,8 @@ const SCRIPTS = {
     ['narumi', 'g', 'ジェントルマン古林も、山が好きだった。'],
     ['P', 'a', '由来がひどい！'],
     ['narumi', 'g', '僚機として、チームのエースを務めさせてもらう。ラジオの呼び出し符号は「ブッチャリ1」だ。'],
+    ['narumi', 'h', 'チームの合言葉は「いいゾ〜これ」。夏じゃない、春の陽だったけど。'],
+    ['harumi', 'a', 'それ、あたしの持ちネタなんだけど！　かぶせないで！'],
     ['harumi', 'h', 'あたしのヘイローも光ってる！　……ブルアカの話。'],
     { choice: [
       { t: 'チームを作るなら、リーダーはわたしでもいいのよ？', v: 'A', then: [['P', 'g', 'チームを作るなら、リーダーはわたしでもいいのよ？'], ['harumi', 'g', '新入りが言うじゃん！　勝ったら考えてあげる。']] },
@@ -2834,7 +2847,7 @@ const SCRIPTS = {
     ['harumi', 'g', '三人打ちだよ。あんたが最下位ならアウト！'],
   ],
   s3a_win: [['harumi', 'd', 'チームマウンテン、崩落……。'], ['narumi', 'd', 'ブッチャリ……。']],
-  s3a_lose: [['harumi', 'h', '山は高かったでしょ！'], ['narumi', 'h', '失礼、紳士の勝利です。']],
+  s3a_lose: [['harumi', 'h', '山は高かったでしょ！'], ['narumi', 'h', '失礼、紳士の勝利です。'], ['narumi', 'g', 'おまえ、やりますねぇスギィ。……でも、勝ったのはこっちだ。']],
 
   s3b: [
     ['N', '', '翌日。サークル部屋に「チームマウンテン解散のお知らせ」が貼られていた。'],
@@ -2964,6 +2977,7 @@ const SCRIPTS = {
     ['hiino', 'h', '……じゃあ、六人で。ぎゅうぎゅうだね。'],
     ['aiko', 'g', '{P}。その語録の使い方、ずっと見てた。'],
     ['aiko', 'h', 'ようこそ、淫夢民の団へ。団員番号は114514番。'],
+    ['narumi', 'h', 'おまえ、やりますねぇスギィ！　紳士の語録担当として、わたしも入団させてもらおう。'],
     ['P', 'h', 'そうだよ（便乗）。よろしくね！'],
     ['harumi', 's', 'え、なにその団。あたしは入ってないよね!?'],
     ['N', '', 'こうして{P}は、仲間と麻雀を打ちながら、淫夢民の団員として静かに語録を広める日々を送った。'],
@@ -2974,6 +2988,7 @@ const SCRIPTS = {
     { bgm: 'tense' },
     ['P', 'g', '最初の命令。全員、インムキングを踊りなさい。'],
     ['narumi', 's', '紳士に何をさせる気だ!?'],
+    ['narumi', 'g', '……いや、踊るのは嫌いじゃない。夏じゃない、春の陽だった。'],
     ['P', 'a', '口答えは禁止。はい、ワン・ツー！'],
     { shake: 1 },
     ['N', '', '屋上に乾いた手拍子が響く。日美も晟美も慎子も踊らされている。藍子だけは、なぜか楽しそうだ。'],
@@ -3289,23 +3304,42 @@ const talkStat = v => Object.entries(flags()).filter(([k, x]) => k.startsWith('c
 const VOICE = {
   ok: typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined',
   list() { return this.ok ? speechSynthesis.getVoices().filter(v => /^ja/i.test(v.lang)) : []; },
+  // 女性の声だけ（名前で男性の声を除く。Mac/iPhone：Otoya・Hattori、Windows：Ichiro・Keita など）
+  female() {
+    const male = /otoya|hattori|ichiro|keita|daichi|naoki|takumi|masaru|kenji|shinji|male|男性/i;
+    const all = this.list();
+    const f = all.filter(v => !male.test(v.name));
+    return f.length ? f : all;
+  },
+  // キャラに割り当てる声：設定で選んだ声 → assets.js の name 指定 → 女性の声をキャラごとに順番に割り振り
+  ORDER: ['harumi', 'narumi', 'chikako', 'aiko', 'hiino', 'kanatarou', 'P', 'N'],
+  voiceFor(sp) {
+    const vs = this.female();
+    if (!vs.length) return null;
+    const want = (G.settings.voiceMap || {})[sp];
+    if (want) { const v = vs.find(x => x.name === want); if (v) return v; }
+    const c = ASSETS.voice[sp] || {};
+    if (c.name) { const v = vs.find(x => x.name.includes(c.name)); if (v) return v; }
+    const i = Math.max(0, this.ORDER.indexOf(sp));
+    return vs[i % vs.length];
+  },
   stop() { if (this.ok) speechSynthesis.cancel(); },
   // 読み方の辞書を当て、「日美（はるみ）」のような読みがなの重複を消す
   text(t) {
-    let s = String(t).replace(/（[ぁ-ゖー・]+）/g, '');
+    let s = String(t).replace(/（[ぁ-ゖァ-ヺー・]+）/g, '');
     for (const [k, v] of Object.entries(ASSETS.yomi || {})) s = s.split(k).join(v);
     return s.replace(/[　]+/g, '、');
   },
-  speak(t, sp, onend) {
-    if (!this.ok || !G.settings.voice) return false;
+  speak(t, sp, onend, force) {
+    if (!this.ok || (!G.settings.voice && !force)) return false;
     const say = this.text(t);
     if (!/[^\s、。！？!?…―ー（）()「」]/.test(say)) return false;
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(say);
     const c = ASSETS.voice[sp] || ASSETS.voice._ || {};
-    const vs = this.list();
     u.lang = 'ja-JP';
-    if (vs.length) u.voice = (c.name && vs.find(v => v.name.includes(c.name))) || vs[(c.pick || 0) % vs.length];
+    const v = this.voiceFor(sp);
+    if (v) u.voice = v;
     u.pitch = c.pitch ?? 1; u.rate = Math.min(2, (c.rate ?? 1) * Math.max(0.8, Math.min(1.5, G.settings.speed)));
     u.volume = G.settings.vol ?? 0.7;
     u.onend = u.onerror = () => onend && onend();
@@ -4619,6 +4653,35 @@ function showEnding() {
   const shard = G.save.shards.length >= 2 && (e.id === 'normal' || e.id === 'friend');
   $('#end-msg').innerHTML = `<b class="end-name">${esc(e.name)}</b>${shard ? '<br>月のかけらを二つ集め、樋乃の本当の気持ちを知った。' : ''}<br><small>エンド回収 ${got} / ${ENDINGS.length}　会話の選択肢しだいで、別の結末があるかも……？</small>`;
 }
+/* キャラの声：端末にある日本語の女性の声から、キャラごとに選ぶ（▶で試し聞き） */
+const VOICE_SAMPLE = { P: 'わたしが、新入りの{P}です。', N: '月見ヶ丘大学、旧サークル棟の三階。', harumi: 'ちょっと聞いてよ！　インドが山田になってんだよ！', narumi: 'ごきげんよう。夏じゃない、春の陽だった。', chikako: 'トヨタのヴィッツ、2008年式。とても可愛いんです。', aiko: '……ふぁ。夢の中で、十万局打った。', hiino: 'いい？　牌は、やさしく握ること。', kanatarou: '次はこの牌を切るといいよ！' };
+async function voiceMenu() {
+  const vs = VOICE.female();
+  const ids = ['harumi', 'narumi', 'chikako', 'aiko', 'hiino', 'kanatarou', 'P', 'N'];
+  const map = { ...(G.settings.voiceMap || {}) };
+  const label = id => (id === 'P' ? `${esc(pname())}（主人公）` : id === 'N' ? 'ナレーション' : esc(CHARS[id].name));
+  const auto = id => (VOICE.voiceFor(id) || {}).name || '';
+  const html = `<h3>キャラの声</h3>
+    ${vs.length ? `<p><small>この端末の日本語の女性の声：${vs.length}種類。「自動」はキャラごとに別の声を順番に割り振ります。声が少ない端末では、声の高さと速さで話し分けます。</small></p>
+    <div class="vc-list">${ids.map(id => `<div class="vc-row"><b>${label(id)}</b>
+      <select data-vc="${id}" aria-label="${label(id)}の声"><option value="">自動（${esc(auto(id))}）</option>${vs.map(v => `<option value="${esc(v.name)}" ${map[id] === v.name ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select>
+      <button class="btn sm" data-vt="${id}" aria-label="${label(id)}の声を試す">▶</button></div>`).join('')}</div>`
+    : '<p>この端末には日本語の声が見つかりませんでした。端末の設定で日本語の音声を追加すると使えます。</p>'}`;
+  const p = modal(html, [{ t: '戻る', v: false }, { t: '保存', v: () => { $('#modal-box').querySelectorAll('[data-vc]').forEach(s => { if (s.value) map[s.dataset.vc] = s.value; else delete map[s.dataset.vc]; }); return true; }, main: true }]);
+  const box = $('#modal-box');
+  box.querySelectorAll('[data-vt]').forEach(b => b.addEventListener('click', () => {
+    const id = b.dataset.vt;
+    const sel = box.querySelector(`[data-vc="${id}"]`).value;
+    const keep = G.settings.voiceMap;
+    G.settings.voiceMap = { ...(keep || {}), [id]: sel || undefined };
+    if (!sel) delete G.settings.voiceMap[id];
+    VOICE.speak(fill(VOICE_SAMPLE[id] || 'テストです。'), id, null, true);
+    G.settings.voiceMap = keep;
+  }));
+  const ok = await p;
+  VOICE.stop();
+  if (ok) { G.settings.voiceMap = map; store(); }
+}
 /* エンド回収：見たエンドの名前と、まだのエンドのヒント */
 function endingList() {
   const got = G.settings.endings || [];
@@ -4676,7 +4739,7 @@ async function settings() {
     <div class="field"><label class="ck"><input type="checkbox" id="set-navi" ${s.navi ? 'checked' : ''}>AIナビ（かなたろうちゃんが次に切る牌を教えてくれる）</label></div>
     <div class="field"><label class="ck"><input type="checkbox" id="set-tap2" ${s.tap2 ? 'checked' : ''}>2回タップで打牌（スマホでの誤タップ防止）</label></div>
     <div class="field"><label class="ck"><input type="checkbox" id="set-voice" ${s.voice ? 'checked' : ''} ${VOICE.ok ? '' : 'disabled'}>会話の読み上げ（フルボイス・端末の音声合成）${VOICE.ok ? '' : '<small>　この端末では使えません</small>'}</label></div>`,
-  [{ t: '復活の呪文', v: 'spell' }, { t: 'データ消去', v: () => {
+  [{ t: '復活の呪文', v: 'spell' }, ...(VOICE.ok ? [{ t: 'キャラの声', v: 'voices' }] : []), { t: 'データ消去', v: () => {
     const box = $('#modal-box');
     if (!box.dataset.confirm) { box.dataset.confirm = '1'; box.querySelectorAll('.row .btn')[1].textContent = '本当に消す？'; return 'keep'; }
     delete box.dataset.confirm;
@@ -4685,6 +4748,7 @@ async function settings() {
   const res = ok;
   if (res === 'wiped') { renderTitle(); return; }
   if (res === 'spell') { await spellMenu(); return; }
+  if (res === 'voices') { await voiceMenu(); return settings(); }
   if (res && typeof res === 'object') { Object.assign(G.settings, res); store(); }
 }
 
@@ -5611,7 +5675,7 @@ window.__spi = () => SPIRUN; // テスト用
    形式1（v1.6.0）：ひらがな。番号で記録（当時の並び順を下に固定して保存）
    形式2（v1.7.0〜）：英数字（Base64）またはひらがな。名前で記録するので、分野やマスが増えても読める
    新しい版は、過去のすべての形式を読み込めるようにする。 */
-const APP_VERSION = '1.18.0';
+const APP_VERSION = '1.18.3';
 const SPELL_FMT = 2;
 const KANA = 'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわんがぎぐげござじずぜぞだでどばびぶべぼぱ';
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
