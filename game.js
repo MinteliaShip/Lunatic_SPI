@@ -13,6 +13,7 @@ function renderMap() {
   $('#mp-stg').innerHTML = G.save.stage > 1 ? `<button class="btn sm" data-stg="${vn - 1}" ${vn <= 1 ? 'disabled' : ''} aria-label="前のステージ">◀ 前</button>${past ? '<span class="chip past">振り返り中</span>' : ''}<button class="btn sm" data-stg="${vn + 1}" ${past ? '' : 'disabled'} aria-label="次のステージ">次 ▶</button>` : '';
   $('#mp-name').textContent = pname();
   $('#mp-shard').textContent = `月のかけら ${G.save.shards.length}/2`;
+  $('#mp-stat').textContent = `カリスマ ${TALK_VARS.cha()}・好感 ${TALK_VARS.aff()}・淫夢 ${TALK_VARS.inm()}`;
   $('#mp-pt').textContent = `${G.points.toLocaleString()}pt`;
   $('#mp-snd').innerHTML = soundToggleHtml();
   const rows = Math.max(...st.nodes.map(nd => nd.y)) + 1;
@@ -148,9 +149,19 @@ async function crash() {
 function showEnding() {
   show('scr-end');
   $('#end-row').innerHTML = ['harumi', 'narumi', 'P', 'hiino', 'chikako', 'aiko'].map(c => CharArt.svg(c, 'h')).join('');
-  $('#end-msg').textContent = G.save.shards.length >= 2
-    ? `${pname()}は月のかけらを二つ集め、樋乃の本当の気持ちを知った。トゥルーエンド！`
-    : `${pname()}は「月の玉座」（こたつ用座布団）を手に入れた。月のかけらを二つ集めると、別の結末があるかも……？`;
+  const e = ENDINGS.find(x => x.id === G.lastEnding) || ENDINGS[0];
+  const got = (G.settings.endings || []).length;
+  const shard = G.save.shards.length >= 2 && (e.id === 'normal' || e.id === 'friend');
+  $('#end-msg').innerHTML = `<b class="end-name">${esc(e.name)}</b>${shard ? '<br>月のかけらを二つ集め、樋乃の本当の気持ちを知った。' : ''}<br><small>エンド回収 ${got} / ${ENDINGS.length}　会話の選択肢しだいで、別の結末があるかも……？</small>`;
+}
+/* エンド回収：見たエンドの名前と、まだのエンドのヒント */
+function endingList() {
+  const got = G.settings.endings || [];
+  const st = G.save ? `<p><small>いまの度合い：カリスマ度 ${TALK_VARS.cha()}・好感度 ${TALK_VARS.aff()}・淫夢度 ${TALK_VARS.inm()}（5以上で「高い」）</small></p>` : '';
+  return modal(`<h3>エンド回収 ${got.length} / ${ENDINGS.length}</h3>${st}<ul class="end-list">${ENDINGS.map(e => got.includes(e.id)
+    ? `<li class="got"><b>${esc(e.name)}</b><small>${esc(e.hint)}</small></li>`
+    : `<li><b>？？？</b><small>ヒント：${esc(e.hint)}</small></li>`).join('')}</ul>
+    <p><small>会話の途中の選択肢で、カリスマ度・好感度・淫夢度が上がります。クリア済みのマスは「ストーリー含め再戦」で選び直せます。</small></p>`);
 }
 
 /* ---------- タイトル ---------- */
@@ -198,13 +209,14 @@ async function settings() {
     <div class="field"><label for="set-len">対局の長さ</label><select id="set-len">${opt('ultra', s.len, '極短（1局）')}${opt('short', s.len, '短め（二人打ち2局・三人打ち3局）')}${opt('normal', s.len, 'ふつう（二人打ち4局・三人打ち3局）')}${opt('long', s.len, '長め（二人打ち8局・三人打ち6局）')}</select></div>
     <div class="field"><label class="ck"><input type="checkbox" id="set-assist" ${s.assist ? 'checked' : ''}>テンパイ打牌アシスト（●印）</label></div>
     <div class="field"><label class="ck"><input type="checkbox" id="set-navi" ${s.navi ? 'checked' : ''}>AIナビ（かなたろうちゃんが次に切る牌を教えてくれる）</label></div>
-    <div class="field"><label class="ck"><input type="checkbox" id="set-tap2" ${s.tap2 ? 'checked' : ''}>2回タップで打牌（スマホでの誤タップ防止）</label></div>`,
+    <div class="field"><label class="ck"><input type="checkbox" id="set-tap2" ${s.tap2 ? 'checked' : ''}>2回タップで打牌（スマホでの誤タップ防止）</label></div>
+    <div class="field"><label class="ck"><input type="checkbox" id="set-voice" ${s.voice ? 'checked' : ''} ${VOICE.ok ? '' : 'disabled'}>会話の読み上げ（フルボイス・端末の音声合成）${VOICE.ok ? '' : '<small>　この端末では使えません</small>'}</label></div>`,
   [{ t: '復活の呪文', v: 'spell' }, { t: 'データ消去', v: () => {
     const box = $('#modal-box');
     if (!box.dataset.confirm) { box.dataset.confirm = '1'; box.querySelectorAll('.row .btn')[1].textContent = '本当に消す？'; return 'keep'; }
     delete box.dataset.confirm;
     G.save = null; store(); return 'wiped';
-  } }, { t: '保存', v: () => ({ speed: +$('#set-speed').value, len: $('#set-len').value, assist: $('#set-assist').checked, navi: $('#set-navi').checked, tap2: $('#set-tap2').checked }), main: true }]);
+  } }, { t: '保存', v: () => ({ speed: +$('#set-speed').value, len: $('#set-len').value, assist: $('#set-assist').checked, navi: $('#set-navi').checked, tap2: $('#set-tap2').checked, voice: $('#set-voice').checked }), main: true }]);
   const res = ok;
   if (res === 'wiped') { renderTitle(); return; }
   if (res === 'spell') { await spellMenu(); return; }

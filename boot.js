@@ -7,6 +7,7 @@ function boot(hot) {
   $('#btn-new').addEventListener('click', newGame);
   $('#btn-cont').addEventListener('click', () => { if (G.save) renderMap(); });
   $('#btn-cast').addEventListener('click', cast);
+  $('#btn-ends').addEventListener('click', endingList);
   $('#btn-rule').addEventListener('click', rules);
   $('#btn-set').addEventListener('click', settings);
   $('#btn-spell').addEventListener('click', spellMenu);
@@ -35,6 +36,7 @@ function boot(hot) {
     if (!talking) return;
     if (e.target.closest('#tk-skip')) { talking.skip(); return; }
     if (e.target.closest('#tk-auto')) { SND.se('click'); talking.auto(); return; }
+    if (e.target.closest('#tk-voice')) { SND.se('click'); talking.voice(); return; }
     if (e.target.closest('#tk-log')) { SND.se('click'); talking.log(true); return; }
     if (e.target.closest('#tk-logx')) { SND.se('click'); talking.log(false); return; }
     if (e.target.closest('#tk-logv')) return;

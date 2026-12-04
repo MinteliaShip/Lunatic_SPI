@@ -647,3 +647,10 @@ body.skin .fl-lv{color:var(--s-sub)}
 @keyframes tkflash{0%{opacity:.95}100%{opacity:0}}
 #scr-talk.shake{animation:tkshake .4s}
 @keyframes tkshake{20%{transform:translate(var(--shk),0)}40%{transform:translate(calc(-1*var(--shk)),2px)}60%{transform:translate(calc(var(--shk)/2),-2px)}80%{transform:translate(calc(-1*var(--shk)/2),0)}}
+
+.end-name{font-size:1.25em;color:var(--gold)}
+.end-list{list-style:none;margin:8px 0;padding:0;display:grid;gap:6px}
+.end-list li{display:flex;flex-direction:column;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)}
+.end-list li.got{border-color:var(--gold);background:rgba(255,216,107,.12)}
+.end-list li small{opacity:.8}
+@media(max-width:480px){.b2-acts{flex-wrap:wrap;gap:6px}.b2-act{min-width:70px;padding:0 10px;font-size:16px}}

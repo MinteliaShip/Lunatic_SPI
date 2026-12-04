@@ -658,6 +658,13 @@ body.skin .fl-lv{color:var(--s-sub)}
 #scr-talk.shake{animation:tkshake .4s}
 @keyframes tkshake{20%{transform:translate(var(--shk),0)}40%{transform:translate(calc(-1*var(--shk)),2px)}60%{transform:translate(calc(var(--shk)/2),-2px)}80%{transform:translate(calc(-1*var(--shk)/2),0)}}
 
+.end-name{font-size:1.25em;color:var(--gold)}
+.end-list{list-style:none;margin:8px 0;padding:0;display:grid;gap:6px}
+.end-list li{display:flex;flex-direction:column;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)}
+.end-list li.got{border-color:var(--gold);background:rgba(255,216,107,.12)}
+.end-list li small{opacity:.8}
+@media(max-width:480px){.b2-acts{flex-wrap:wrap;gap:6px}.b2-act{min-width:70px;padding:0 10px;font-size:16px}}
+
 </style>
 </head>
 <body class="skin">
@@ -676,6 +683,7 @@ body.skin .fl-lv{color:var(--s-sub)}
         <button class="btn main" id="btn-new">はじめから</button>
         <button class="btn" id="btn-cont">つづきから</button>
         <button class="btn" id="btn-cast">キャラ紹介</button>
+        <button class="btn" id="btn-ends">エンド回収</button>
         <button class="btn" id="btn-mini">ミニゲーム</button>
         <button class="btn" id="btn-rule">ルール</button>
         <button class="btn" id="btn-set">設定</button>
@@ -699,6 +707,7 @@ body.skin .fl-lv{color:var(--s-sub)}
     <span class="mp-stg" id="mp-stg"></span>
     <span class="chip" id="mp-name"></span>
     <span class="chip" id="mp-shard"></span>
+    <span class="chip" id="mp-stat" title="選択肢で上がる度合い"></span>
     <span class="chip pt" id="mp-pt"></span>
     <span id="mp-snd"></span>
     <span class="sp"></span>
@@ -720,7 +729,7 @@ body.skin .fl-lv{color:var(--s-sub)}
   <div class="tk-cg" id="tk-cg" hidden></div>
   <div class="tk-choice" id="tk-choice" hidden></div>
   <div class="tk-flash" id="tk-flash" aria-hidden="true"></div>
-  <div class="talk-ui"><button class="tk-btn" id="tk-auto" aria-pressed="false">AUTO</button><button class="tk-btn" id="tk-log">LOG</button><button class="tk-btn" id="tk-skip">SKIP</button></div>
+  <div class="talk-ui"><button class="tk-btn" id="tk-voice" aria-pressed="false" title="読み上げ">VOICE</button><button class="tk-btn" id="tk-auto" aria-pressed="false">AUTO</button><button class="tk-btn" id="tk-log">LOG</button><button class="tk-btn" id="tk-skip">SKIP</button></div>
   <div class="tbox" aria-live="polite"><div class="tb-name"><i aria-hidden="true"></i><span id="tb-name"></span></div><p id="tb-text"></p><span class="nx" aria-hidden="true"></span></div>
   <div class="tk-logv" id="tk-logv" hidden><div class="tk-logh"><b>LOG</b><button class="tk-btn" id="tk-logx">CLOSE</button></div><div class="tk-logl" id="tk-logl"></div></div>
 </section>
@@ -2384,6 +2393,20 @@ const ASSETS = {
   bgm: {},
   se: {},
   chara: {},
+  // 読み上げの声：キャラごとの高さ(pitch 0〜2)・速さ(rate)。name で端末の声の名前の一部を指定、pick で何番目の日本語の声を使うか
+  voice: {
+    _: { pitch: 1, rate: 1 },
+    N: { pitch: 0.95, rate: 1.0, pick: 1 },
+    P: { pitch: 1.15, rate: 1.05 },
+    harumi: { pitch: 1.45, rate: 1.2 },
+    narumi: { pitch: 0.95, rate: 0.95 },
+    chikako: { pitch: 1.05, rate: 0.9 },
+    aiko: { pitch: 1.3, rate: 0.82 },
+    kanatarou: { pitch: 1.7, rate: 1.1 },
+    hiino: { pitch: 0.8, rate: 0.88 },
+  },
+  // 読み上げの読み方辞書（漢字の名前などを正しく読ませる）
+  yomi: { '晟美': 'なるみ', '慎子': 'ちかこ', '藍子': 'あいこ', '日美': 'はるみ', '樋乃': 'ひいの', '金太郎': 'かなたろう', '古林': 'ふるばやし', '田所浩二': 'たどころこうじ', '114514': 'いいよこいよ', '!?': '？', '!!': '！' },
 };
 
 /* ===== キャラクター（オリジナルSVG立ち絵） ===== */
@@ -2392,21 +2415,21 @@ const CHARS = {
     prof: 'あなた。大学二年生。ネット麻雀では負けなしだが、手で牌に触れるのは久しぶり。' },
   harumi: { name: '日美', kana: 'はるみ', age: 21, hair: '#f4c542', hair2: '#d39a1f', eye: '#e0662b', style: 'short', outfit: '#ff8a4c', trim: '#fff1c9', acc: ['sun'],
     prof: '21歳。元気でせっかち。字がとにかく汚い。略しすぎる文章で人を震え上がらせる天才。',
-    q: { start: '山田の力、見せてやる！', riichi: 'リーチ！ 地図より正確な待ちだよ！', win: '日美の勝ちっ！', hit: 'うっそ!?' } },
+    q: { start: ['山田の力、見せてやる！', '先生、指揮して！　……ブルアカの話ね。', 'いいゾ〜これ。さっさと卓につけ！'], riichi: ['リーチ！ 地図より正確な待ちだよ！', 'リーチ！　遺書の代筆、あたしの字でしてあげようか？', 'リーチ！　ヘイロー、光ってきた！'], win: ['日美の勝ちっ！', 'やったぜ。', 'ご愁傷さま。点棒の葬式は家族葬でいい？'], hit: ['うっそ!?', 'ファッ!?', 'あたしの点棒、天に召されました……。'] } },
   narumi: { name: '晟美', kana: 'なるみ', age: 21, hair: '#ef7d3a', hair2: '#c45a1c', eye: '#2f8a5d', style: 'pony', outfit: '#2d3a74', trim: '#ffffff', acc: ['scrunchie'],
     prof: '21歳。思い込みが激しいムードメーカー。架空の紳士プロ「ジェントルマン古林」に心酔している。',
-    q: { start: 'ごきげんよう。', riichi: '紳士のリーチでございます。', win: '失礼、アガりです。', hit: 'ブッチャリ……' } },
+    q: { start: ['ごきげんよう。', 'メインシステム、紳士モード起動。', '僚機へ。これより作戦空域に入る。'], riichi: ['紳士のリーチでございます。', 'フォックス・ツー……いや、リーチ。', 'シールド・トリガーに警戒されたし。'], win: ['失礼、アガりです。', 'ミッション完了。報酬は点棒で。', 'スプラッシュ・ワン。……紳士的に撃墜。'], hit: ['ブッチャリ……', '機体損傷……APが……', 'メーデー、メーデー……'] } },
   chikako: { name: '慎子', kana: 'ちかこ', age: 20, hair: '#25213a', hair2: '#120f22', eye: '#6a5ad8', style: 'long', outfit: '#7fa6d6', trim: '#e8f0ff', acc: ['glasses'],
     prof: '20歳。物静かな眼鏡っ子。愛車のヴィッツ（2008年式）の話になると止まらない。',
-    q: { start: 'シートベルト、締めてください。', riichi: 'リーチ。燃費重視で。', win: 'コンパクトにまとめました。', hit: 'エンスト……しました。' } },
+    q: { start: ['シートベルト、締めてください。', 'ただの麻雀には興味ありません。……一度言ってみたかったんです。', '今日は前戯なしで、いきなり本番です。'], riichi: ['リーチ。燃費重視で。', 'リーチ。……ここからは奥まで攻めます。', 'リーチ。検索履歴は見ないでくださいね。'], win: ['コンパクトにまとめました。', '……すごく、大きいです。点数が。', '気持ちよかったです。アガりが。'], hit: ['エンスト……しました。', '……入っちゃいました。ロンが。', 'うしろから突かれるなんて……。車の話です。'] } },
   aiko: { name: '藍子', kana: 'あいこ', age: 20, hair: '#3d6fe0', hair2: '#2449a8', eye: '#27b7c7', style: 'twin', outfit: '#8fdcd2', trim: '#ffffff', acc: ['hood', 'phones', 'ahoge'],
     prof: '20歳。いつも眠そうなネットミーム好き。夢の中で十万局打ったと言い張る。',
-    q: { start: 'ふぁ……おはよ。', riichi: 'リーチ。夢で見た待ち。', win: 'やりますねぇ。', hit: 'ねむい……' } },
+    q: { start: ['ふぁ……おはよ。', 'キックオフ。……ねむい。', 'デュエマ・スタート。……じゃなかった、麻雀。'], riichi: ['リーチ。夢で見た待ち。', 'リーチ。オフサイドじゃないよ。', 'リーチ。シールド・トリガー、あるかもね。'], win: ['やりますねぇ。', 'ゴール。……ねむい。', 'ダイレクトアタック。勝ち。'], hit: ['ねむい……', 'レッドカード……。', 'シールド、全部割られた……。'] } },
   kanatarou: { name: '金太郎', kana: 'かなたろう', age: 20, hair: '#2b2230', hair2: '#17121c', eye: '#e2a21b', style: 'bob', outfit: '#e23b3b', trim: '#ffd86b', acc: ['kin', 'antenna'],
     prof: 'AIナビゲーター。見た目は20歳設定。昔話の金太郎の腹掛けがトレードマークで、次に切るべき牌をこっそり教えてくれる。' },
   hiino: { name: '樋乃', kana: 'ひいの', age: 20, hair: '#e9e4f7', hair2: '#b9b0d8', eye: '#d6304a', style: 'wavy', outfit: '#2a1f4f', trim: '#ffd86b', acc: ['moon'], lid: true,
     prof: '20歳。サークル「ルナティック」の頂点。こたつと手加減が好き。本気の彼女を見た者はいない。',
-    q: { start: '……ふふ。', riichi: 'リーチ。月が満ちた。', win: 'ルナティック。', hit: '……片手だったから。' } },
+    q: { start: ['……ふふ。', '最近の子は、牌の持ち方から教えないといけないのかな。', 'スーパーリアル麻雀なら、ここで一枚脱ぐところ。……脱がないよ。'], riichi: ['リーチ。月が満ちた。', 'リーチ。赤いのは、三倍速いんだよ。', 'リーチ。……硬くなってきた？　手牌の話。'], win: ['ルナティック。', 'いい？　負けた理由を三つ言える人だけが、次に勝てるの。', 'ぶったね。……麻雀で、二度もぶった。'], hit: ['……片手だったから。', '若さゆえの過ち……認めたくないけど、放銃。', '……入れられちゃった。点棒の話だよ。'] } },
 };
 
 const CharArt = (() => {
@@ -2542,6 +2565,9 @@ const SCRIPTS = {
     ['hiino', 'g', '……ネット麻雀？　ふふ。ここでは、手で触れる牌だけが本物。リアル麻雀だよ。'],
     ['hiino', 'n', 'わたしは樋乃（ひいの）。この部屋でいちばん強い人。'],
     ['hiino', 'g', 'わたしと打ちたいなら、まずは四人の子たちを倒しておいで。'],
+    ['hiino', 'n', 'それと、ひとつ言っておく。最近の子は牌を指で弾いて遊ぶけど、牌は道具じゃなくて相棒。ガンダムだって、アムロひとりじゃ動かないの。'],
+    ['hiino', 'g', 'あと、牌はやさしく握ること。強く握ると、すぐ果てちゃうから。……牌の寿命の話だよ。'],
+    ['P', 's', '今の「……」の間、なに!?'],
     ['P', 'a', '上等じゃない。全員まとめて倒してあげる！'],
     ['hiino', 'h', 'いい顔。じゃあ、地図を渡しておくね。分かれ道は……寄り道してもいいよ。'],
     ['kanatarou', 'h', 'ピコーン！　はじめまして、AIナビの金太郎です。「かなたろう」って読んでね！'],
@@ -2556,7 +2582,15 @@ const SCRIPTS = {
     ['P', 's', '……え？'],
     ['harumi', 'n', 'ほら、ここ。「インド」って書いたはずなのに、どう見ても「山田」でしょ。'],
     ['P', 'n', '「イ」と「ン」と「ド」がくっついて……たしかに「山田」に見える……。'],
+    { choice: [
+      { t: 'ふふん、わたしなら一目で読めたけどね。字の解読もセンスだから。', v: 'A', then: [['P', 'g', 'ふふん、わたしなら一目で読めたけどね。字の解読もセンスだから。'], ['harumi', 'a', 'なにそのドヤ顔！　……でも、ちょっとかっこいいじゃん。']] },
+      { t: '大丈夫、味があっていい字だと思うよ。', v: 'B', then: [['P', 'h', '大丈夫、味があっていい字だと思うよ。'], ['harumi', 'h', 'え、ほんと？　あんた、いい人じゃん……。']] },
+      { t: 'やりますねぇ！（インドを山田にする手腕に）', v: 'C', then: [['P', 'g', 'やりますねぇ！（インドを山田にする手腕に）'], ['harumi', 's', 'ほめてるの、それ？　……なんか変な響きなんだけど。']] },
+    ], to: 'ch_s1harumi' },
     ['harumi', 'h', 'でしょ!?　字が汚いのは生まれつき！　あたし日美（はるみ）、21歳。あんた新入りだよね？'],
+    ['harumi', 'g', '趣味はブルアカ。先生になって生徒を指揮するゲーム。あたしは指揮されたい側だけど。'],
+    ['harumi', 'n', 'あと、字が汚すぎて遺書を書いても誰にも読めないのが自慢。完全犯罪だよね。'],
+    ['P', 's', '自慢の方向がおかしい！'],
     ['harumi', 'g', '山田……じゃなくてインドの借りは、卓で返してもらうから！'],
     ['P', 'a', 'わたし何も借りてないよね!?'],
   ],
@@ -2564,6 +2598,7 @@ const SCRIPTS = {
     ['harumi', 'd', 'くっ……あたしの地図より、あんたの手牌のほうが整ってた……。'],
     ['harumi', 'h', 'ま、いっか！　次は晟美のとこ行きな。あ、でも右の扉は開けないほうがいいよ。'],
     ['P', 'n', '右の扉……？'],
+    ['harumi', 'g', 'まあ、多少はね？　次は負けないから。山田に誓って。'],
   ],
   s1harumi_lose: [['harumi', 'h', '山田の勝ち！　……じゃなかった、日美の勝ち！']],
 
@@ -2581,14 +2616,22 @@ const SCRIPTS = {
     ['N', '', '次の部屋では、付け髭とシルクハットの女の子が待っていた。'],
     ['narumi', 'g', 'ごきげんよう。わたくし、ジェントルマン古林でございます。', 'gentleman'],
     ['P', 's', '……晟美さん、だよね？'],
+    ['narumi', 'g', '紳士とは、アーマード・コアで機体を組むときも、エースコンバットで敵機を落とすときも、礼を欠かさぬ者。', 'gentleman'],
+    ['P', 'n', 'たとえが全部、戦闘してる……。'],
     ['narumi', 'n', 'いいえ、ジェントルマン古林。麻雀プロ（自称）です。紳士は決して、相手の捨て牌でアガらない。', 'gentleman'],
     ['narumi', 'h', 'つまり、ロンはしない！　ツモ一本で勝つのが紳士の流儀！', 'gentleman'],
     ['P', 'n', 'それ、ただの縛りプレイじゃ……。'],
+    { choice: [
+      { t: '紳士のこだわり、ちょっと素敵かも。', v: 'B', then: [['P', 'h', '紳士のこだわり、ちょっと素敵かも。'], ['narumi', 'h', '分かってくれるかい！　君とは良い対局ができそうだ。', 'gentleman']] },
+      { t: 'あっ、そっかぁ……（ロンしない紳士）', v: 'C', then: [['P', 'n', 'あっ、そっかぁ……（ロンしない紳士）'], ['narumi', 's', '今の「あっ、そっかぁ」、なぜか背筋が寒くなったのだが。', 'gentleman']] },
+      { t: '縛りがあっても勝つのが一流。わたしみたいにね。', v: 'A', then: [['P', 'g', '縛りがあっても勝つのが一流。わたしみたいにね。'], ['narumi', 'g', 'ほう……！　君、なかなか紳士的な傲慢さだ。', 'gentleman']] },
+    ], to: 'ch_s1narumi' },
     ['narumi', 'g', 'さあ、紳士の対局を始めよう。晟美こと古林、21歳！', 'gentleman'],
   ],
   s1narumi_win: [
     ['narumi', 'd', '紳士は……負けても……帽子を取って一礼するもの……あっ、ヒゲ取れた。'],
     ['narumi', 'h', '次は慎子だね。クールに見えて、車の話になると止まらないから気をつけて。'],
+    ['narumi', 'h', '次はデュエマで勝負だ。紳士の切り札、ボルメテウスを見せてあげよう。', 'gentleman'],
   ],
   s1narumi_lose: [['narumi', 'g', '失礼、紳士の勝利です。', 'gentleman']],
 
@@ -2597,11 +2640,17 @@ const SCRIPTS = {
     ['hiino', 'g', 'さっきの対局、見てたよ。晟美くんの守備、穴だらけ。'],
     ['hiino', 'n', 'ガバ穴なんて晟美くん……いつものこと。'],
     ['P', 'a', '言い方！　「守備の穴」って言って！'],
+    ['hiino', 'n', 'わたしが麻雀を覚えたのは、ゲームセンターの古い筐体。スーパーリアル麻雀っていうの。'],
+    ['hiino', 'g', '一対一で、アガるたびに女の子が一枚ずつ……。昔の子は、あれで役を覚えたんだよ。動機が不純でも、覚えた役は本物。'],
+    ['hiino', 'n', '今の麻雀ゲームは親切すぎる。あのころは、相手がイカサマみたいな配牌でも、百円玉を握りしめて耐えたの。それが修行。'],
+    ['P', 'n', '説教の中身が、だいぶ偏ってる……。'],
+    ['hiino', 'g', 'あと、こたつの中で足をのばすと、当たるよ。いろいろと。'],
     ['hiino', 'g', '退屈だから、片手で相手してあげる。一局勝負。勝ったら「月のかけら」をあげる。'],
   ],
   s1hiino_win: [
     ['hiino', 's', '……あ、負けた。片手だったから。うん、片手だったから。'],
     ['hiino', 'n', 'はい、月のかけら。最後に役に立つ……かもね。'],
+    ['hiino', 'n', '負けたら、ちゃんと反省するの。アムロだって、ぶたれてから伸びたんだから。……わたしはぶたれる側じゃないけど。'],
   ],
   s1hiino_lose: [['hiino', 'g', '片手で十分だったね。']],
 
@@ -2609,34 +2658,56 @@ const SCRIPTS = {
     ['N', '', '駐車場。黒髪に眼鏡の女の子が、小さな赤い車を磨いている。'],
     ['chikako', 'n', '慎子（ちかこ）です。20歳。……麻雀より先に、この子を紹介させてください。'],
     ['chikako', 'h', 'トヨタのヴィッツ、2008年式。燃費が良くて、小回りが利いて、とても可愛い。'],
+    { choice: [
+      { t: 'いいゾ〜これ（ボンネットをなでる）', v: 'C', then: [['P', 'g', 'いいゾ〜これ（ボンネットをなでる）'], ['chikako', 'a', 'なで方がなんだか怪しいです。離れてください。']] },
+      { t: 'いい車ね。この子に乗るあなたを見つけたわたしも、見る目があるわ。', v: 'A', then: [['P', 'g', 'いい車ね。この子に乗るあなたを見つけたわたしも、見る目があるわ。'], ['chikako', 's', '……私が見つけられた側なんですか？　ふふ、変な人。']] },
+      { t: '大事にしてるのが伝わるよ。ピカピカだね。', v: 'B', then: [['P', 'h', '大事にしてるのが伝わるよ。ピカピカだね。'], ['chikako', 'h', '分かりますか！　昨日ワックスをかけたんです。']] },
+    ], to: 'ch_s1chikako' },
     ['narumi', 's', '（遠くから）慎子……君がそんなヴィッツだったなんて！'],
+    ['chikako', 'g', 'ちなみに後部座席は狭いです。二人で乗ると、とても密着します。'],
+    ['P', 's', '急に何の話!?'],
+    ['chikako', 'n', '車内の広さの話です。……何を想像しました？'],
     ['chikako', 'a', '「ヴィッツ」は褒め言葉です。車の名前ですから。'],
     ['chikako', 'g', '私の麻雀もヴィッツと同じ。コンパクトで速い。今日は山を短くします。'],
     ['P', 's', '車の話から、ちゃんと麻雀に戻ってきた！'],
+    ['chikako', 'h', '本当は高校のとき、文芸部室で黙って本を読む係に憧れてたんです。宇宙人も未来人も、来ませんでしたけど。'],
   ],
   s1chikako_win: [
     ['chikako', 'd', '速さで負けました……。お詫びに、今度ヴィッツで送っていきます。'],
     ['chikako', 'n', '藍子は部屋で寝てると思います。起こすと面倒ですよ。'],
+    ['chikako', 'g', '送っていくときは、助手席にどうぞ。後ろに座ると、そういう雰囲気になるので。'],
   ],
   s1chikako_lose: [['chikako', 'g', 'コンパクトに、まとめました。']],
 
   s1aiko: [
     ['N', '', '部屋の隅。パーカーのフードをかぶった女の子が、昼寝から起きた。'],
     ['aiko', 'n', '……ふぁ。藍子（あいこ）、20歳。'],
+    ['aiko', 'n', '起きてる時間は、サッカー見てるかデュエマしてる。寝てる時間は、麻雀。'],
+    ['P', 'n', '起きてる時間に麻雀しないの!?'],
     ['aiko', 'g', '他の淫夢厨と一緒にしないで。私は淫夢民だから。ピクシブ百科事典にもあるからっ！'],
     ['P', 's', 'いきなり何のカミングアウト!?'],
     ['aiko', 'h', '「夢に淫する民」。寝るのが大好きで、夢の中で麻雀を打ってる民のこと。'],
     ['P', 'n', '……絶対そういう意味の言葉じゃないと思う。'],
+    { choice: [
+      { t: 'まあいいわ。わたしの夢に出てくる許可をあげる。', v: 'A', then: [['P', 'g', 'まあいいわ。わたしの夢に出てくる許可をあげる。'], ['aiko', 'h', '……出演料はオレオでいい？']] },
+      { t: '寝るのが好きなの、ちょっと分かるかも。', v: 'B', then: [['P', 'h', '寝るのが好きなの、ちょっと分かるかも。'], ['aiko', 'h', '仲間。今度いっしょに昼寝しよ。']] },
+      { t: 'そうだよ（便乗）。わたしも淫夢民だから。', v: 'C', then: [['P', 'g', 'そうだよ（便乗）。わたしも淫夢民だから。'], ['aiko', 'g', '……ほんとに？　じゃあ同志だね。（目がきらきらしている）']] },
+    ], to: 'ch_s1aiko' },
     ['aiko', 'g', '夢の中で十万局打った。まあ、多少はね？　リーチは全部かけるよ。'],
   ],
   s1aiko_win: [
     ['aiko', 'd', '夢と現実は、違った……。やりますねぇ。'],
     ['aiko', 'n', 'ゴールはすぐそこ。……おやすみ。'],
+    ['aiko', 'n', 'ハーフタイムだから、また寝る。後半は夢の中で。'],
   ],
   s1aiko_lose: [['aiko', 'h', '夢の続き、見てきなよ。']],
 
   s1goal: [
     ['hiino', 'n', '四人とも倒したんだ。ステージ1、突破。'],
+    ['hiino', 'n', 'でもね、勝って浮かれる子は伸びない。一局ごとに牌譜を見直すの。わたしの若いころは、紙に手書きでつけたんだから。'],
+    ['P', 'n', '若いころって……同い年くらいだよね？'],
+    ['hiino', 'g', '心の年齢の話。……体のほうは、まだまだ若いよ。触ってみる？'],
+    ['P', 'a', '触らない！'],
     ['hiino', 'g', 'でも、まだ前菜。次は、みんなもう少し本気だよ。'],
     ['P', 'a', '望むところ！'],
   ],
@@ -2646,10 +2717,21 @@ const SCRIPTS = {
     ['P', 's', '何その歌。'],
     ['aiko', 'g', '黒・白・黒。重ねるとおいしい。ドラも重ねるとおいしい。'],
     ['aiko', 'n', 'だから今日は、ドラ表示牌を二枚めくる。オレオ・ルール。'],
+    ['aiko', 'g', 'ドラがめくれるたびに、デュエマでシールドが割れるみたいでどきどきする。'],
+    ['aiko', 'h', 'あと、ドラ二枚はサッカーでいうツートップ。点が入りやすい。'],
     ['P', 'n', '点数がインフレするやつだ……。'],
+    { choice: [
+      { t: '楽しそうだし、いいよ。オレオも好きだし。', v: 'B', then: [['P', 'h', '楽しそうだし、いいよ。オレオも好きだし。'], ['aiko', 'h', 'オレオ好きに悪い人はいない。']] },
+      { t: 'インフレ上等。高い手はわたしにこそ似合うもの。', v: 'A', then: [['P', 'g', 'インフレ上等。高い手はわたしにこそ似合うもの。'], ['aiko', 'n', 'かっこいい……。オレオ、一枚多めにあげる。']] },
+      { t: 'ぬわああああん、ドラ多すぎもおおおん', v: 'C', then: [['P', 'a', 'ぬわああああん、ドラ多すぎもおおおん'], ['aiko', 'g', 'その叫び、いい声。録音していい？']] },
+    ], to: 'ch_s2aiko' },
     ['aiko', 'h', '勝ったら一枚あげる。オレオ食え♪'],
   ],
-  s2aiko_win: [['aiko', 'd', 'オレオ……全部あげる……。'], ['aiko', 'n', '晟美が駅前で騒いでた。行ってあげて。']],
+  s2aiko_win: [
+    ['aiko', 'd', 'オレオ……全部あげる……。'],
+    ['aiko', 'n', '次の試合までに、ねむい体を温めとく。ウォーミングアップは昼寝。'],
+    ['aiko', 'n', '晟美が駅前で騒いでた。行ってあげて。'],
+  ],
   s2aiko_lose: [['aiko', 'h', 'オレオ食え♪（勝利の舞）']],
 
   s2narumi: [
@@ -2657,7 +2739,14 @@ const SCRIPTS = {
     ['narumi', 'a', '異議あり！　最終発車の音は「きらりーん」じゃない！　「ブッチャリ」だ！'],
     ['P', 's', '終電のドアが閉まる音の話？'],
     ['narumi', 'g', 'そう。「プシュー……ブッチャリ」。これが正解。ジェントルマン古林もそう言っていた。'],
+    ['narumi', 'g', 'ACのブースト音、エースコンバットのミサイル警報、そして終電の「ブッチャリ」。紳士の三大名音だ。'],
     ['harumi', 'n', '言ってないと思うよ。'],
+    ['harumi', 'g', 'その三つ、聞いたら全力で逃げたほうがいいやつじゃん。'],
+    { choice: [
+      { t: 'ファッ!?　ブッチャリ!?', v: 'C', then: [['P', 's', 'ファッ!?　ブッチャリ!?'], ['narumi', 's', '驚き方が独特すぎる！　駅員さんがこっちを見ているぞ！']] },
+      { t: 'わたしは「きらりーん」派かな。でも「ブッチャリ」も分かる。', v: 'B', then: [['P', 'n', 'わたしは「きらりーん」派かな。でも「ブッチャリ」も分かる。'], ['narumi', 'h', '両方の意見を聞く……君こそ真の紳士だ。']] },
+      { t: 'どっちでもいいわ。勝ったわたしが言う音が正解になるんだから。', v: 'A', then: [['P', 'g', 'どっちでもいいわ。勝ったわたしが言う音が正解になるんだから。'], ['narumi', 'g', '勝者が歴史を作る、か……。紳士として、受けて立とう！']] },
+    ], to: 'ch_s2narumi' },
     ['narumi', 'h', '決着は麻雀で！　終電ルール、山は短い。ブッチャリと閉まる前にアガれ！'],
   ],
   s2narumi_win: [['narumi', 'd', 'ブッチャリ……（ドアが閉まる音）'], ['narumi', 'h', '……あれ、今の音、ちょっと「きらりーん」だった？']],
@@ -2665,6 +2754,8 @@ const SCRIPTS = {
 
   s2hiino: [
     ['hiino', 'n', '自己紹介はインパクトが必要なんだよ。おちんちんとか'],
+    ['hiino', 'n', 'スーパーリアル麻雀の女の子たちも、登場はいつもインパクトがあった。……何がとは言わないけど。'],
+    ['hiino', 'g', 'いい？　自己紹介は、名前と、好きなものと、覚えてもらう一言。昔のロボットアニメの名乗りくらい短く。'],
     ['hiino', 'g', '見てて。「樋乃です。月から来ました。趣味は手加減です」。'],
     ['P', 'n', 'インパクトはあるけど、友だちは減りそう。'],
     ['hiino', 'h', '今日も片手で一局だけ。月のかけら、もう一つ欲しい？'],
@@ -2679,8 +2770,18 @@ const SCRIPTS = {
     ['N', '', '駅裏の小さなバー「ルナ・アズール」。青い月の看板が灯っている。'],
     ['chikako', 'n', 'ここ、叔母のお店です。二十歳になったので、ノンアルコールの「ルナ・アズール」をよく頼みます。'],
     ['chikako', 'h', '青いグラスに、レモンの月が浮かぶんです。……ヴィッツと同じくらい好き。'],
+    ['chikako', 'g', 'これを飲むと思うんです。この街のどこかに、宇宙人や未来人や超能力者がいないかなって。'],
     ['P', 'n', '好きの基準がヴィッツなんだ。'],
+    { choice: [
+      { t: 'じゃあ次は、わたしの名前のカクテルを作ってもらおうかしら。', v: 'A', then: [['P', 'g', 'じゃあ次は、わたしの名前のカクテルを作ってもらおうかしら。'], ['chikako', 'g', '……考えておきます。たぶん、とても甘くて、少し苦い味です。']] },
+      { t: 'じゃけん夜行きましょうね〜（ルナ・アズールを一気飲み）', v: 'C', then: [['P', 'h', 'じゃけん夜行きましょうね〜（ルナ・アズールを一気飲み）'], ['chikako', 's', 'ノンアルコールです！　あと、その誘い方はやめてください。']] },
+      { t: '素敵なお店だね。また一緒に来たいな。', v: 'B', then: [['P', 'h', '素敵なお店だね。また一緒に来たいな。'], ['chikako', 'h', 'はい、ぜひ。今度はヴィッツで送りますね。']] },
+    ], to: 'ch_s2chikako' },
     ['chikako', 'g', '今日の私は守備型です。「ベタオリの慎子」と呼んでください。'],
+    ['chikako', 'n', 'ベタオリって、響きがなんだかいやらしいですよね。ベタっと、オリる。'],
+    ['P', 's', 'どこが!?'],
+    ['chikako', 'h', 'あと、このお店のWi-Fiではポルノハブが開けません。叔母に怒られました。'],
+    ['P', 'a', '開こうとしたんだ!?'],
   ],
   s2chikako_win: [['chikako', 'd', '守りすぎて、月が沈みました。'], ['chikako', 'n', '日美から変なメッセージが来てませんか？　……気をつけて。']],
   s2chikako_lose: [['chikako', 'h', '乾杯。ノンアルで。']],
@@ -2691,18 +2792,28 @@ const SCRIPTS = {
     ['P', 's', 'えっ……!?　わたし、何かした!?'],
     ['N', '', '慌ててサークル部屋に行くと、日美が映画のチケットを二枚、ひらひらさせていた。'],
     ['harumi', 'h', '遅い！　「シネ（マ）行こう」って送ったじゃん。'],
+    ['harumi', 'g', 'あたしの「死ね」は愛情表現だから。本気の「死ね」は、もっと字が汚い。'],
     ['P', 'a', '「マ」と「行こう」を省略しないで!!　二文字の破壊力すごいから！'],
+    ['harumi', 'n', 'ほんとはブルアカの映画だったら最高だったんだけど、普通のホラー。最後に全員死ぬやつ。'],
+    { choice: [
+      { t: 'でも、誘ってくれてうれしい。ありがとう。', v: 'B', then: [['P', 'h', 'でも、誘ってくれてうれしい。ありがとう。'], ['harumi', 'h', 'へへ……。ポップコーン、半分こね。']] },
+      { t: '……まあ、わたしと映画に行きたい気持ちは分かるけどね？', v: 'A', then: [['P', 'g', '……まあ、わたしと映画に行きたい気持ちは分かるけどね？'], ['harumi', 'a', 'はあ!?　べ、別にそういうんじゃないし！']] },
+      { t: 'まあ、多少はね？（死ねと言われても）', v: 'C', then: [['P', 'n', 'まあ、多少はね？（死ねと言われても）'], ['harumi', 's', 'いや、そこは怒っていいとこだよ!?']] },
+    ], to: 'ch_s2harumi' },
     ['harumi', 'g', '上映まで時間ないの。だから全力の速攻麻雀！'],
   ],
   s2harumi_win: [
     ['harumi', 'd', '……映画、始まっちゃった。'],
     ['harumi', 'h', '次の回、一緒に行こ。「シネ」行こ。'],
     ['P', 'a', '「マ」をつけて！'],
+    ['harumi', 'g', 'ホラーで全員死ぬとこ、あんたと見て死ぬほど笑いたいんだよね。'],
   ],
   s2harumi_lose: [['harumi', 'h', '上映、間に合った！　じゃ、行ってくる！']],
 
   s2goal: [
     ['hiino', 'n', 'ステージ2も突破。……ちょっと、楽しくなってきた。'],
+    ['hiino', 'n', 'だから説教する。強くなったと思った瞬間が、いちばん弱いの。昔の名作アニメの主人公は、みんなそこで一度負けてる。'],
+    ['hiino', 'g', 'あと、夜ふかしして牌をいじりすぎないこと。……いじりすぎると、腫れるよ。指が。'],
     ['hiino', 'g', '次はチーム戦。三人打ちで、ふたりがかり。最下位にならなければ、きみの勝ち。'],
   ],
 
@@ -2713,6 +2824,13 @@ const SCRIPTS = {
     ['harumi', 'h', 'インドが山田になったでしょ。山田→山→マウンテン。'],
     ['narumi', 'g', 'ジェントルマン古林も、山が好きだった。'],
     ['P', 'a', '由来がひどい！'],
+    ['narumi', 'g', '僚機として、チームのエースを務めさせてもらう。ラジオの呼び出し符号は「ブッチャリ1」だ。'],
+    ['harumi', 'h', 'あたしのヘイローも光ってる！　……ブルアカの話。'],
+    { choice: [
+      { t: 'チームを作るなら、リーダーはわたしでもいいのよ？', v: 'A', then: [['P', 'g', 'チームを作るなら、リーダーはわたしでもいいのよ？'], ['harumi', 'g', '新入りが言うじゃん！　勝ったら考えてあげる。']] },
+      { t: 'やったぜ。（チームマウンテン結成に）', v: 'C', then: [['P', 'h', 'やったぜ。（チームマウンテン結成に）'], ['harumi', 'a', 'あんた、さっきから何言ってんの？']] },
+      { t: 'でも、仲良しのチームなのはいいね。', v: 'B', then: [['P', 'h', 'でも、仲良しのチームなのはいいね。'], ['narumi', 'h', 'そうだろう！　君もいつか入るといい。']] },
+    ], to: 'ch_s3a' },
     ['harumi', 'g', '三人打ちだよ。あんたが最下位ならアウト！'],
   ],
   s3a_win: [['harumi', 'd', 'チームマウンテン、崩落……。'], ['narumi', 'd', 'ブッチャリ……。']],
@@ -2723,6 +2841,13 @@ const SCRIPTS = {
     ['chikako', 'n', 'チームマウンテン、私たちが引き継ぎました。'],
     ['aiko', 'h', '山の後ろだから、「チームマウンテン後（ご）」。'],
     ['P', 's', '「後」ってそういう意味!?'],
+    ['chikako', 'g', 'チームの引き継ぎは、体位の……いえ、体制の変更です。'],
+    ['aiko', 'h', 'フォーメーション変更。4-4-2から、寝る・寝る・寝る。'],
+    { choice: [
+      { t: 'お、そうだな。', v: 'C', then: [['P', 'n', 'お、そうだな。'], ['aiko', 'g', 'その相づち、わかる人にはわかるやつ。']] },
+      { t: '二人とも、引き継いでくれてありがとう。', v: 'B', then: [['P', 'h', '二人とも、引き継いでくれてありがとう。'], ['aiko', 'h', 'どういたしまして。寝てただけだけど。']] },
+      { t: 'いいわ、山はわたしが越える。ついてきなさい。', v: 'A', then: [['P', 'g', 'いいわ、山はわたしが越える。ついてきなさい。'], ['chikako', 'h', '……少しだけ、ついていきたくなりました。']] },
+    ], to: 'ch_s3b' },
     ['chikako', 'g', 'ヴィッツで山を越えるのです。'],
     ['aiko', 'g', '寝てたら、いつのまにかメンバーにされてた。まあ、多少はね？'],
   ],
@@ -2733,6 +2858,8 @@ const SCRIPTS = {
     ['harumi', 'n', '樋乃が屋上で待ってるって。'],
     ['narumi', 'h', '紳士として見届けよう。'],
     ['chikako', 'n', '……満月の夜の樋乃さんは、本気です。'],
+    ['chikako', 'g', '満月の夜は、樋乃さん、だいたい下着をはいてないらしいです。……本人がそう言ってました。'],
+    ['P', 's', '情報が要らない!!'],
     ['aiko', 'g', 'ねむいけど、起きてる。'],
   ],
 
@@ -2759,9 +2886,18 @@ const SCRIPTS = {
     { bg: 'rooftop' }, { bgm: 'tense' },
     ['N', '', '屋上。満月。なぜか、こたつ。'],
     ['hiino', 'n', '来たね、{P}。'],
+    ['hiino', 'n', '最後にひとつ説教。勝ちたいなら、牌の声を聞くこと。昔のロボットアニメの主人公は、みんな機械の声を聞いてた。'],
+    ['hiino', 'n', 'スーパーリアル麻雀の筐体だって、百円玉を入れる音で調子が分かったの。音を聞きなさい。'],
+    ['hiino', 'g', 'あと、こたつの中は見ないこと。今日は、はいてないかもしれないから。'],
+    ['P', 'a', 'はいてて!!'],
     ['hiino', 'g', '最後のゲームは「チンポーカー」。'],
     ['P', 's', 'ちょっと待って!?　今なんて!?'],
     ['hiino', 'h', '「珍（ちん）ポーカー」。珍しいポーカー。わたしは最後まで表情を変えない。ポーカーフェイスのまま麻雀を打つの。'],
+    { choice: [
+      { t: 'どんなゲームでも、樋乃と打てるならうれしい。', v: 'B', then: [['P', 'h', 'どんなゲームでも、樋乃と打てるならうれしい。'], ['hiino', 'h', '……そういうの、ずるい。']] },
+      { t: 'いいわ。最後に勝つのは、いつだってわたし。', v: 'A', then: [['P', 'g', 'いいわ。最後に勝つのは、いつだってわたし。'], ['hiino', 'g', 'ふふ。その顔、王様みたい。']] },
+      { t: 'まずうちさぁ、屋上あんだけど……焼いてかない？', v: 'C', then: [['P', 'n', 'まずうちさぁ、屋上あんだけど……焼いてかない？'], ['hiino', 's', '……屋上なのは知ってる。今いるのが屋上。']] },
+    ], to: 'ch_final' },
     ['hiino', 'g', 'それと……もう手は抜かない。両手で打つ。ドラは二枚、月の力も全開。ルナティック。'],
     // 月のかけらの数で続きが変わる
     { if: 'shards>=2', call: 'final_shards', else: { if: 'shards==1', call: 'final_shard1' } },
@@ -2774,9 +2910,11 @@ const SCRIPTS = {
   final_win: [
     ['hiino', 's', '……あ。'],
     ['hiino', 'h', '表情、変わっちゃった。わたしの負け。'],
+    ['hiino', 'n', '……でも、最後にひとつだけ。勝ったあとこそ、相手に礼。それができる人が、本当のニュータイプ。'],
   ],
   final_lose: [['hiino', 'g', '月は、まだ遠いね。また来て。']],
 
+  /* ---- エンディング：選択肢で上がった度合いで分かれる（cha=カリスマ度 aff=好感度 inm=淫夢度） ---- */
   ending: [
     { bg: 'rooftop' }, { bgm: 'calm' },
     ['N', '', '屋上に、みんなが上がってきた。'],
@@ -2785,9 +2923,86 @@ const SCRIPTS = {
     ['chikako', 'h', '帰りはヴィッツで送ります。全員は乗れませんけど。'],
     ['aiko', 'n', 'これ、夢じゃないよね？'],
     ['hiino', 'n', '{P}。約束どおり、「月の玉座」をあげる。'],
+    { branch: [
+      ['cha>=5 && aff>=5', 'end_leader'],
+      ['aff>=5 && inm>=5', 'end_member'],
+      ['cha>=5 && inm>=5', 'end_tyrant'],
+      ['aff>=5', 'end_friend'],
+      ['inm>=5', 'end_tadokoro'],
+      ['cha>=5', 'end_ronpa'],
+    ], else: 'end_normal' },
+  ],
+  end_normal: [
     ['P', 's', '……座布団だ、これ。'],
     ['hiino', 'h', 'こたつ用。いちばんあったかい席。'],
     { if: 'shards>=2', call: 'ending_true' },
+    { ending: 'normal' },
+  ],
+  end_leader: [
+    ['P', 'g', 'ありがと。……でも、座っているだけじゃつまらないわ。'],
+    ['hiino', 's', '……？'],
+    ['P', 'h', 'このサークル、わたしが引っぱる。樋乃も、みんなも、まとめて面倒みてあげる。'],
+    ['harumi', 'h', '言うじゃん！　でも、あんたならいいよ。'],
+    ['chikako', 'h', '新しいリーダーに、ルナ・アズールで乾杯です。'],
+    ['hiino', 'h', '……うん。月は、きみに譲る。わたしは、きみの隣で打つね。'],
+    ['N', '', 'その日から、{P}は「ルナティック」の新しいリーダーになった。'],
+    ['N', '', '少し偉そうで、でも誰よりも面倒見のいい、みんなの月。'],
+    { ending: 'leader' },
+  ],
+  end_friend: [
+    ['P', 'h', 'ありがとう。でも、玉座よりこたつに入れてほしいな。みんなで。'],
+    ['hiino', 'h', '……じゃあ、六人で。ぎゅうぎゅうだね。'],
+    ['chikako', 'g', 'こたつの中で足が当たっても事故です。……わざとじゃありません。たぶん。'],
+    ['harumi', 'h', 'いいゾ〜これ。……あ、今のはブルアカじゃなくて、こたつの感想ね。'],
+    ['aiko', 'h', 'こたつで麻雀。寝落ちしても怒らないでね。'],
+    ['N', '', 'その夜、屋上のこたつで、六人は朝まで打ち続けた。'],
+    { if: 'shards>=2', call: 'ending_true' },
+    { ending: 'friend' },
+  ],
+  end_member: [
+    ['P', 'h', 'ありがとう。でも、玉座よりこたつに入れてほしいな。みんなで。'],
+    ['hiino', 'h', '……じゃあ、六人で。ぎゅうぎゅうだね。'],
+    ['aiko', 'g', '{P}。その語録の使い方、ずっと見てた。'],
+    ['aiko', 'h', 'ようこそ、淫夢民の団へ。団員番号は114514番。'],
+    ['P', 'h', 'そうだよ（便乗）。よろしくね！'],
+    ['harumi', 's', 'え、なにその団。あたしは入ってないよね!?'],
+    ['N', '', 'こうして{P}は、仲間と麻雀を打ちながら、淫夢民の団員として静かに語録を広める日々を送った。'],
+    { ending: 'member' },
+  ],
+  end_tyrant: [
+    ['P', 'g', 'ありがと。じゃあ、今日からこのサークルはわたしのものね。'],
+    { bgm: 'tense' },
+    ['P', 'g', '最初の命令。全員、インムキングを踊りなさい。'],
+    ['narumi', 's', '紳士に何をさせる気だ!?'],
+    ['P', 'a', '口答えは禁止。はい、ワン・ツー！'],
+    { shake: 1 },
+    ['N', '', '屋上に乾いた手拍子が響く。日美も晟美も慎子も踊らされている。藍子だけは、なぜか楽しそうだ。'],
+    ['hiino', 'd', '……月が、遠い。'],
+    ['N', '', '抑圧の淫夢帝国、ここに誕生。'],
+    { ending: 'tyrant' },
+  ],
+  end_tadokoro: [
+    ['P', 'n', '……まずうちさぁ、屋上あんだけど。'],
+    ['hiino', 's', '知ってる。今いるのが屋上。'],
+    { flash: '#fff' }, { se: 'unlock' },
+    ['N', '', 'その瞬間、{P}の中で何かが目覚めた。'],
+    ['P', 'g', '田所浩二。24歳、学生です。'],
+    ['harumi', 's', 'さっきまで{P}だったよね!?'],
+    { bgm: 'battle' },
+    ['N', '', '{P}――いや、田所浩二は、インムキングのリズムで踊りだした。止まらない。誰にも止められない。'],
+    ['aiko', 'h', '……尊い。'],
+    { ending: 'tadokoro' },
+  ],
+  end_ronpa: [
+    ['P', 'g', 'それってあなたの感想ですよね？'],
+    ['hiino', 's', '……え？'],
+    ['harumi', 'a', 'いや、樋乃は約束の話を――'],
+    ['P', 'g', 'それってあなたの感想ですよね？'],
+    ['chikako', 'n', '帰りはヴィッツで――'],
+    ['P', 'g', 'なんだろう、ヴィッツで送るのやめてもらっていいですか？'],
+    ['N', '', 'その日から{P}は、何を言われても同じ言葉しか返さなくなった。'],
+    ['N', '', '人々は彼女を「論破王」と呼んだ。'],
+    { ending: 'ronpa' },
   ],
   ending_true: [
     ['hiino', 'n', '……ほんとはね。手を抜いてたのは、本気で打てる相手がいなかったから。'],
@@ -2796,6 +3011,17 @@ const SCRIPTS = {
     ['P', 'a', '「マ」をつけて！！'],
   ],
 };
+
+/* エンディング一覧（回収画面に出る順） */
+const ENDINGS = [
+  { id: 'normal', name: '「月の玉座」エンド', hint: 'どの度合いも突き抜けなかった' },
+  { id: 'friend', name: '「こたつの約束」エンド', hint: '好感度だけが高い' },
+  { id: 'leader', name: '「新しい月」エンド', hint: 'カリスマ度と好感度がどちらも高い' },
+  { id: 'member', name: '「夢に淫する民」エンド', hint: '好感度と淫夢度がどちらも高い' },
+  { id: 'tyrant', name: '「淫夢帝国」エンド', hint: 'カリスマ度と淫夢度がどちらも高い' },
+  { id: 'tadokoro', name: '「田所浩二」エンド', hint: '淫夢度だけが高い' },
+  { id: 'ronpa', name: '「論破王」エンド', hint: 'カリスマ度だけが高い' },
+];
 
 /* ステージ定義：x=列, y=行 */
 const STAGES = [
@@ -3052,7 +3278,42 @@ const TALK_VARS = {
   navi: () => (G.save ? G.save.navi || 0 : 0),
   points: () => G.points,
   cleared: () => (G.save ? Object.keys(G.save.cleared).length : 0),
+  // 選択肢で上がる度合い：各マスの選択（ch_マスID = A/B/C）を数える。再戦で選び直すと上書き
+  cha: () => talkStat('A'), // カリスマ度
+  aff: () => talkStat('B'), // 好感度
+  inm: () => talkStat('C'), // 淫夢度
 };
+const talkStat = v => Object.entries(flags()).filter(([k, x]) => k.startsWith('ch_') && x === v).length;
+
+/* ---------- 読み上げ（端末の音声合成。キャラごとの声の高さ・速さは assets.js の ASSETS.voice） ---------- */
+const VOICE = {
+  ok: typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined',
+  list() { return this.ok ? speechSynthesis.getVoices().filter(v => /^ja/i.test(v.lang)) : []; },
+  stop() { if (this.ok) speechSynthesis.cancel(); },
+  // 読み方の辞書を当て、「日美（はるみ）」のような読みがなの重複を消す
+  text(t) {
+    let s = String(t).replace(/（[ぁ-ゖー・]+）/g, '');
+    for (const [k, v] of Object.entries(ASSETS.yomi || {})) s = s.split(k).join(v);
+    return s.replace(/[　]+/g, '、');
+  },
+  speak(t, sp, onend) {
+    if (!this.ok || !G.settings.voice) return false;
+    const say = this.text(t);
+    if (!/[^\s、。！？!?…―ー（）()「」]/.test(say)) return false;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(say);
+    const c = ASSETS.voice[sp] || ASSETS.voice._ || {};
+    const vs = this.list();
+    u.lang = 'ja-JP';
+    if (vs.length) u.voice = (c.name && vs.find(v => v.name.includes(c.name))) || vs[(c.pick || 0) % vs.length];
+    u.pitch = c.pitch ?? 1; u.rate = Math.min(2, (c.rate ?? 1) * Math.max(0.8, Math.min(1.5, G.settings.speed)));
+    u.volume = G.settings.vol ?? 0.7;
+    u.onend = u.onerror = () => onend && onend();
+    speechSynthesis.speak(u);
+    return true;
+  },
+};
+if (VOICE.ok) speechSynthesis.getVoices(); // 声の一覧を先に読み込ませる
 function talkCond(expr) {
   const val = name => (TALK_VARS[name] ? TALK_VARS[name]() : flags()[name]);
   const atom = a => {
@@ -3074,7 +3335,7 @@ function talk(script) {
     const box = $('#tb-text'), nm = $('#tb-name'), tbox = $('#scr-talk .tbox');
     const log = [];
     const slots = { l: null, r: null }; // { id, ex, variant }
-    let typing = null, full = '', autoT = null, waiter = null, skipping = false, ended = false;
+    let typing = null, full = '', autoT = null, waiter = null, skipping = false, ended = false, speaking = false;
     const nameOf = sp => (sp === 'N' ? '' : sp === 'P' ? pname() : (CHARS[sp] && CHARS[sp].name) || (ASSETS.chara[sp] && ASSETS.chara[sp].name) || sp);
     const logOpen = () => !$('#tk-logv').hidden;
 
@@ -3100,8 +3361,8 @@ function talk(script) {
     };
     /* ---- 進行 ---- */
     const waitAdvance = () => new Promise(r => { waiter = r; });
-    const advance = () => { const w = waiter; waiter = null; if (w) w(); };
-    const queueAuto = () => { clearTimeout(autoT); if (talkAuto && !logOpen() && !typing && waiter && $('#tk-choice').hidden) autoT = setTimeout(advance, (1200 + full.length * 40) / G.settings.speed); };
+    const advance = () => { const w = waiter; waiter = null; if (speaking) { speaking = false; VOICE.stop(); } if (w) w(); };
+    const queueAuto = () => { clearTimeout(autoT); if (talkAuto && !logOpen() && !typing && !speaking && waiter && $('#tk-choice').hidden) autoT = setTimeout(advance, (1200 + full.length * 40) / G.settings.speed); };
     const finishType = () => { clearInterval(typing); typing = null; box.textContent = full; tbox.classList.remove('typing'); queueAuto(); };
     const sleepT = ms => new Promise(r => setTimeout(r, skipping ? 0 : ms / G.settings.speed));
 
@@ -3122,6 +3383,10 @@ function talk(script) {
       let shown = 0;
       clearInterval(typing);
       typing = setInterval(() => { shown++; box.textContent = full.slice(0, shown); if (shown >= full.length) finishType(); }, 26 / G.settings.speed);
+      const me = full;
+      const doneSpeak = () => { if (full === me && speaking) { speaking = false; queueAuto(); } };
+      speaking = VOICE.speak(full, sp, doneSpeak);
+      if (speaking) setTimeout(doneSpeak, (2500 + full.length * 220) / G.settings.speed); // 読み上げが終わらない端末の保険
       const p = waitAdvance();
       queueAuto();
       await p;
@@ -3173,6 +3438,10 @@ function talk(script) {
       },
       run: c => (TALK_HOOKS[c.run] ? TALK_HOOKS[c.run](c) : null),
       end: () => { ended = true; },
+      // 上から順に条件を調べ、最初に合った台本を再生（どれも合わなければ else）
+      branch: c => { const hit = c.branch.find(([cond]) => talkCond(cond)); const b = hit ? hit[1] : c.else; return b ? run(toList(b)) : null; },
+      // エンディングを回収済みにする（はじめからやり直しても残る）
+      ending: c => { const e = G.settings.endings = G.settings.endings || []; if (!e.includes(c.ending)) e.push(c.ending); G.lastEnding = c.ending; store(); },
     };
     async function run(list) {
       for (const line of list) {
@@ -3186,6 +3455,9 @@ function talk(script) {
     }
 
     /* ---- 操作（boot.js のクリック・キーから呼ばれる） ---- */
+    const setVoice = on => { G.settings.voice = on; store(); $('#tk-voice').classList.toggle('on', on); $('#tk-voice').setAttribute('aria-pressed', on); if (!on) { VOICE.stop(); speaking = false; queueAuto(); } };
+    $('#tk-voice').hidden = !VOICE.ok;
+    $('#tk-voice').classList.toggle('on', !!G.settings.voice);
     const setAuto = on => { talkAuto = on; $('#tk-auto').classList.toggle('on', on); $('#tk-auto').setAttribute('aria-pressed', on); queueAuto(); };
     const showLog = open => {
       $('#tk-logv').hidden = !open;
@@ -3202,8 +3474,9 @@ function talk(script) {
         if (typing) { finishType(); return; }
         advance();
       },
-      skip() { skipping = true; clearInterval(typing); typing = null; advance(); },
+      skip() { skipping = true; clearInterval(typing); typing = null; VOICE.stop(); speaking = false; advance(); },
       auto: () => setAuto(!talkAuto),
+      voice: () => setVoice(!G.settings.voice),
       log: showLog,
     };
 
@@ -3217,7 +3490,7 @@ function talk(script) {
     box.textContent = ''; nm.textContent = '';
     setAuto(talkAuto);
     run(lines).then(() => {
-      clearInterval(typing); clearTimeout(autoT);
+      clearInterval(typing); clearTimeout(autoT); VOICE.stop();
       showLog(false); setCg(null);
       talking = null; res();
     });
@@ -3444,7 +3717,8 @@ class Match {
     if (p.human) return;
     const c = CHARS[p.id];
     if (!c.q || !c.q[key]) return;
-    this.shout(p, c.q[key]);
+    const v = c.q[key]; // 文字列、または候補の配列（ランダムに1つ）
+    this.shout(p, Array.isArray(v) ? v[Math.floor(Math.random() * v.length)] : v);
   }
   shout(p, text) {
     if (p.human) { this.msg = text; this.render(); return; }
@@ -4204,6 +4478,7 @@ function renderMap() {
   $('#mp-stg').innerHTML = G.save.stage > 1 ? `<button class="btn sm" data-stg="${vn - 1}" ${vn <= 1 ? 'disabled' : ''} aria-label="前のステージ">◀ 前</button>${past ? '<span class="chip past">振り返り中</span>' : ''}<button class="btn sm" data-stg="${vn + 1}" ${past ? '' : 'disabled'} aria-label="次のステージ">次 ▶</button>` : '';
   $('#mp-name').textContent = pname();
   $('#mp-shard').textContent = `月のかけら ${G.save.shards.length}/2`;
+  $('#mp-stat').textContent = `カリスマ ${TALK_VARS.cha()}・好感 ${TALK_VARS.aff()}・淫夢 ${TALK_VARS.inm()}`;
   $('#mp-pt').textContent = `${G.points.toLocaleString()}pt`;
   $('#mp-snd').innerHTML = soundToggleHtml();
   const rows = Math.max(...st.nodes.map(nd => nd.y)) + 1;
@@ -4339,9 +4614,19 @@ async function crash() {
 function showEnding() {
   show('scr-end');
   $('#end-row').innerHTML = ['harumi', 'narumi', 'P', 'hiino', 'chikako', 'aiko'].map(c => CharArt.svg(c, 'h')).join('');
-  $('#end-msg').textContent = G.save.shards.length >= 2
-    ? `${pname()}は月のかけらを二つ集め、樋乃の本当の気持ちを知った。トゥルーエンド！`
-    : `${pname()}は「月の玉座」（こたつ用座布団）を手に入れた。月のかけらを二つ集めると、別の結末があるかも……？`;
+  const e = ENDINGS.find(x => x.id === G.lastEnding) || ENDINGS[0];
+  const got = (G.settings.endings || []).length;
+  const shard = G.save.shards.length >= 2 && (e.id === 'normal' || e.id === 'friend');
+  $('#end-msg').innerHTML = `<b class="end-name">${esc(e.name)}</b>${shard ? '<br>月のかけらを二つ集め、樋乃の本当の気持ちを知った。' : ''}<br><small>エンド回収 ${got} / ${ENDINGS.length}　会話の選択肢しだいで、別の結末があるかも……？</small>`;
+}
+/* エンド回収：見たエンドの名前と、まだのエンドのヒント */
+function endingList() {
+  const got = G.settings.endings || [];
+  const st = G.save ? `<p><small>いまの度合い：カリスマ度 ${TALK_VARS.cha()}・好感度 ${TALK_VARS.aff()}・淫夢度 ${TALK_VARS.inm()}（5以上で「高い」）</small></p>` : '';
+  return modal(`<h3>エンド回収 ${got.length} / ${ENDINGS.length}</h3>${st}<ul class="end-list">${ENDINGS.map(e => got.includes(e.id)
+    ? `<li class="got"><b>${esc(e.name)}</b><small>${esc(e.hint)}</small></li>`
+    : `<li><b>？？？</b><small>ヒント：${esc(e.hint)}</small></li>`).join('')}</ul>
+    <p><small>会話の途中の選択肢で、カリスマ度・好感度・淫夢度が上がります。クリア済みのマスは「ストーリー含め再戦」で選び直せます。</small></p>`);
 }
 
 /* ---------- タイトル ---------- */
@@ -4389,13 +4674,14 @@ async function settings() {
     <div class="field"><label for="set-len">対局の長さ</label><select id="set-len">${opt('ultra', s.len, '極短（1局）')}${opt('short', s.len, '短め（二人打ち2局・三人打ち3局）')}${opt('normal', s.len, 'ふつう（二人打ち4局・三人打ち3局）')}${opt('long', s.len, '長め（二人打ち8局・三人打ち6局）')}</select></div>
     <div class="field"><label class="ck"><input type="checkbox" id="set-assist" ${s.assist ? 'checked' : ''}>テンパイ打牌アシスト（●印）</label></div>
     <div class="field"><label class="ck"><input type="checkbox" id="set-navi" ${s.navi ? 'checked' : ''}>AIナビ（かなたろうちゃんが次に切る牌を教えてくれる）</label></div>
-    <div class="field"><label class="ck"><input type="checkbox" id="set-tap2" ${s.tap2 ? 'checked' : ''}>2回タップで打牌（スマホでの誤タップ防止）</label></div>`,
+    <div class="field"><label class="ck"><input type="checkbox" id="set-tap2" ${s.tap2 ? 'checked' : ''}>2回タップで打牌（スマホでの誤タップ防止）</label></div>
+    <div class="field"><label class="ck"><input type="checkbox" id="set-voice" ${s.voice ? 'checked' : ''} ${VOICE.ok ? '' : 'disabled'}>会話の読み上げ（フルボイス・端末の音声合成）${VOICE.ok ? '' : '<small>　この端末では使えません</small>'}</label></div>`,
   [{ t: '復活の呪文', v: 'spell' }, { t: 'データ消去', v: () => {
     const box = $('#modal-box');
     if (!box.dataset.confirm) { box.dataset.confirm = '1'; box.querySelectorAll('.row .btn')[1].textContent = '本当に消す？'; return 'keep'; }
     delete box.dataset.confirm;
     G.save = null; store(); return 'wiped';
-  } }, { t: '保存', v: () => ({ speed: +$('#set-speed').value, len: $('#set-len').value, assist: $('#set-assist').checked, navi: $('#set-navi').checked, tap2: $('#set-tap2').checked }), main: true }]);
+  } }, { t: '保存', v: () => ({ speed: +$('#set-speed').value, len: $('#set-len').value, assist: $('#set-assist').checked, navi: $('#set-navi').checked, tap2: $('#set-tap2').checked, voice: $('#set-voice').checked }), main: true }]);
   const res = ok;
   if (res === 'wiped') { renderTitle(); return; }
   if (res === 'spell') { await spellMenu(); return; }
@@ -5325,7 +5611,7 @@ window.__spi = () => SPIRUN; // テスト用
    形式1（v1.6.0）：ひらがな。番号で記録（当時の並び順を下に固定して保存）
    形式2（v1.7.0〜）：英数字（Base64）またはひらがな。名前で記録するので、分野やマスが増えても読める
    新しい版は、過去のすべての形式を読み込めるようにする。 */
-const APP_VERSION = '1.16.0';
+const APP_VERSION = '1.18.0';
 const SPELL_FMT = 2;
 const KANA = 'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわんがぎぐげござじずぜぞだでどばびぶべぼぱ';
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
@@ -5375,7 +5661,8 @@ function dec6(s, alpha) {
 function spellData() {
   const sv = G.save;
   // 短くするため1文字のキーを使う。項目は名前（ID）で持つので、版が変わっても読める
-  const o = { f: SPELL_FMT, a: APP_VERSION, t: [G.settings.speed, G.settings.len, +!!G.settings.assist, +!!G.settings.navi, +!!G.settings.tap2, +!!G.settings.unlocked] };
+  const o = { f: SPELL_FMT, a: APP_VERSION, t: [G.settings.speed, G.settings.len, +!!G.settings.assist, +!!G.settings.navi, +!!G.settings.tap2, +!!G.settings.unlocked, +!!G.settings.voice] };
+  if ((G.settings.endings || []).length) o.e = G.settings.endings.join(',');
   if (Object.keys(SPISTAT).length) o.q = SPISTAT;
   if (sv) o.s = { n: sv.name, g: sv.stage, c: Object.keys(sv.cleared).filter(k => sv.cleared[k]).join(','), h: sv.shards.join(','), d: +!!sv.done, p: G.points, b: sv.best || {}, v: sv.navi || 0, k: +!!sv.kana, ...(sv.flags && Object.keys(sv.flags).length ? { f: sv.flags } : {}) };
   o.w = G.points;
@@ -5454,7 +5741,8 @@ function fromV1(o) {
 }
 function fromV2(o) {
   const n = { fmt: o.f || 2, app: o.a };
-  if (Array.isArray(o.t)) n.settings = { speed: o.t[0], len: o.t[1], assist: o.t[2] === undefined ? undefined : !!o.t[2], navi: o.t[3] === undefined ? undefined : !!o.t[3], tap2: o.t[4] === undefined ? undefined : !!o.t[4], unlocked: o.t[5] === undefined ? undefined : !!o.t[5] };
+  if (Array.isArray(o.t)) n.settings = { speed: o.t[0], len: o.t[1], assist: o.t[2] === undefined ? undefined : !!o.t[2], navi: o.t[3] === undefined ? undefined : !!o.t[3], tap2: o.t[4] === undefined ? undefined : !!o.t[4], unlocked: o.t[5] === undefined ? undefined : !!o.t[5], voice: o.t[6] === undefined ? undefined : !!o.t[6] };
+  if (o.e) n.endings = String(o.e).split(',').filter(Boolean);
   if (o.q) n.spi = o.q;
   if (o.s) n.save = { name: o.s.n, stage: o.s.g, cleared: String(o.s.c || '').split(',').filter(Boolean), shards: String(o.s.h || '').split(',').filter(Boolean), done: !!o.s.d, points: o.s.p, best: o.s.b, navi: o.s.v || 0, kana: !!o.s.k, flags: o.s.f || {} };
   if (o.w !== undefined) n.points = o.w; else if (o.s && o.s.p !== undefined) n.points = o.s.p;
@@ -5468,6 +5756,8 @@ function applySpell(o) {
     assist: st.assist ?? G.settings.assist, navi: st.navi ?? G.settings.navi, tap2: st.tap2 ?? G.settings.tap2,
   });
   if (st.unlocked) G.settings.unlocked = true;
+  if (st.voice !== undefined) G.settings.voice = st.voice;
+  if (Array.isArray(o.endings)) G.settings.endings = [...new Set([...(G.settings.endings || []), ...o.endings.filter(id => ENDINGS.some(e => e.id === id))])];
   if (o.points !== undefined) G.points = Math.max(0, o.points | 0);
   if (o.spi && typeof o.spi === 'object') {
     SPISTAT = {};
@@ -5897,6 +6187,7 @@ function boot(hot) {
   $('#btn-new').addEventListener('click', newGame);
   $('#btn-cont').addEventListener('click', () => { if (G.save) renderMap(); });
   $('#btn-cast').addEventListener('click', cast);
+  $('#btn-ends').addEventListener('click', endingList);
   $('#btn-rule').addEventListener('click', rules);
   $('#btn-set').addEventListener('click', settings);
   $('#btn-spell').addEventListener('click', spellMenu);
@@ -5925,6 +6216,7 @@ function boot(hot) {
     if (!talking) return;
     if (e.target.closest('#tk-skip')) { talking.skip(); return; }
     if (e.target.closest('#tk-auto')) { SND.se('click'); talking.auto(); return; }
+    if (e.target.closest('#tk-voice')) { SND.se('click'); talking.voice(); return; }
     if (e.target.closest('#tk-log')) { SND.se('click'); talking.log(true); return; }
     if (e.target.closest('#tk-logx')) { SND.se('click'); talking.log(false); return; }
     if (e.target.closest('#tk-logv')) return;

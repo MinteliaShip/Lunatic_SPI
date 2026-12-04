@@ -80,7 +80,42 @@ const TALK_VARS = {
   navi: () => (G.save ? G.save.navi || 0 : 0),
   points: () => G.points,
   cleared: () => (G.save ? Object.keys(G.save.cleared).length : 0),
+  // 選択肢で上がる度合い：各マスの選択（ch_マスID = A/B/C）を数える。再戦で選び直すと上書き
+  cha: () => talkStat('A'), // カリスマ度
+  aff: () => talkStat('B'), // 好感度
+  inm: () => talkStat('C'), // 淫夢度
 };
+const talkStat = v => Object.entries(flags()).filter(([k, x]) => k.startsWith('ch_') && x === v).length;
+
+/* ---------- 読み上げ（端末の音声合成。キャラごとの声の高さ・速さは assets.js の ASSETS.voice） ---------- */
+const VOICE = {
+  ok: typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined',
+  list() { return this.ok ? speechSynthesis.getVoices().filter(v => /^ja/i.test(v.lang)) : []; },
+  stop() { if (this.ok) speechSynthesis.cancel(); },
+  // 読み方の辞書を当て、「日美（はるみ）」のような読みがなの重複を消す
+  text(t) {
+    let s = String(t).replace(/（[ぁ-ゖー・]+）/g, '');
+    for (const [k, v] of Object.entries(ASSETS.yomi || {})) s = s.split(k).join(v);
+    return s.replace(/[　]+/g, '、');
+  },
+  speak(t, sp, onend) {
+    if (!this.ok || !G.settings.voice) return false;
+    const say = this.text(t);
+    if (!/[^\s、。！？!?…―ー（）()「」]/.test(say)) return false;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(say);
+    const c = ASSETS.voice[sp] || ASSETS.voice._ || {};
+    const vs = this.list();
+    u.lang = 'ja-JP';
+    if (vs.length) u.voice = (c.name && vs.find(v => v.name.includes(c.name))) || vs[(c.pick || 0) % vs.length];
+    u.pitch = c.pitch ?? 1; u.rate = Math.min(2, (c.rate ?? 1) * Math.max(0.8, Math.min(1.5, G.settings.speed)));
+    u.volume = G.settings.vol ?? 0.7;
+    u.onend = u.onerror = () => onend && onend();
+    speechSynthesis.speak(u);
+    return true;
+  },
+};
+if (VOICE.ok) speechSynthesis.getVoices(); // 声の一覧を先に読み込ませる
 function talkCond(expr) {
   const val = name => (TALK_VARS[name] ? TALK_VARS[name]() : flags()[name]);
   const atom = a => {
@@ -102,7 +137,7 @@ function talk(script) {
     const box = $('#tb-text'), nm = $('#tb-name'), tbox = $('#scr-talk .tbox');
     const log = [];
     const slots = { l: null, r: null }; // { id, ex, variant }
-    let typing = null, full = '', autoT = null, waiter = null, skipping = false, ended = false;
+    let typing = null, full = '', autoT = null, waiter = null, skipping = false, ended = false, speaking = false;
     const nameOf = sp => (sp === 'N' ? '' : sp === 'P' ? pname() : (CHARS[sp] && CHARS[sp].name) || (ASSETS.chara[sp] && ASSETS.chara[sp].name) || sp);
     const logOpen = () => !$('#tk-logv').hidden;
 
@@ -128,8 +163,8 @@ function talk(script) {
     };
     /* ---- 進行 ---- */
     const waitAdvance = () => new Promise(r => { waiter = r; });
-    const advance = () => { const w = waiter; waiter = null; if (w) w(); };
-    const queueAuto = () => { clearTimeout(autoT); if (talkAuto && !logOpen() && !typing && waiter && $('#tk-choice').hidden) autoT = setTimeout(advance, (1200 + full.length * 40) / G.settings.speed); };
+    const advance = () => { const w = waiter; waiter = null; if (speaking) { speaking = false; VOICE.stop(); } if (w) w(); };
+    const queueAuto = () => { clearTimeout(autoT); if (talkAuto && !logOpen() && !typing && !speaking && waiter && $('#tk-choice').hidden) autoT = setTimeout(advance, (1200 + full.length * 40) / G.settings.speed); };
     const finishType = () => { clearInterval(typing); typing = null; box.textContent = full; tbox.classList.remove('typing'); queueAuto(); };
     const sleepT = ms => new Promise(r => setTimeout(r, skipping ? 0 : ms / G.settings.speed));
 
@@ -150,6 +185,10 @@ function talk(script) {
       let shown = 0;
       clearInterval(typing);
       typing = setInterval(() => { shown++; box.textContent = full.slice(0, shown); if (shown >= full.length) finishType(); }, 26 / G.settings.speed);
+      const me = full;
+      const doneSpeak = () => { if (full === me && speaking) { speaking = false; queueAuto(); } };
+      speaking = VOICE.speak(full, sp, doneSpeak);
+      if (speaking) setTimeout(doneSpeak, (2500 + full.length * 220) / G.settings.speed); // 読み上げが終わらない端末の保険
       const p = waitAdvance();
       queueAuto();
       await p;
@@ -201,6 +240,10 @@ function talk(script) {
       },
       run: c => (TALK_HOOKS[c.run] ? TALK_HOOKS[c.run](c) : null),
       end: () => { ended = true; },
+      // 上から順に条件を調べ、最初に合った台本を再生（どれも合わなければ else）
+      branch: c => { const hit = c.branch.find(([cond]) => talkCond(cond)); const b = hit ? hit[1] : c.else; return b ? run(toList(b)) : null; },
+      // エンディングを回収済みにする（はじめからやり直しても残る）
+      ending: c => { const e = G.settings.endings = G.settings.endings || []; if (!e.includes(c.ending)) e.push(c.ending); G.lastEnding = c.ending; store(); },
     };
     async function run(list) {
       for (const line of list) {
@@ -214,6 +257,9 @@ function talk(script) {
     }
 
     /* ---- 操作（boot.js のクリック・キーから呼ばれる） ---- */
+    const setVoice = on => { G.settings.voice = on; store(); $('#tk-voice').classList.toggle('on', on); $('#tk-voice').setAttribute('aria-pressed', on); if (!on) { VOICE.stop(); speaking = false; queueAuto(); } };
+    $('#tk-voice').hidden = !VOICE.ok;
+    $('#tk-voice').classList.toggle('on', !!G.settings.voice);
     const setAuto = on => { talkAuto = on; $('#tk-auto').classList.toggle('on', on); $('#tk-auto').setAttribute('aria-pressed', on); queueAuto(); };
     const showLog = open => {
       $('#tk-logv').hidden = !open;
@@ -230,8 +276,9 @@ function talk(script) {
         if (typing) { finishType(); return; }
         advance();
       },
-      skip() { skipping = true; clearInterval(typing); typing = null; advance(); },
+      skip() { skipping = true; clearInterval(typing); typing = null; VOICE.stop(); speaking = false; advance(); },
       auto: () => setAuto(!talkAuto),
+      voice: () => setVoice(!G.settings.voice),
       log: showLog,
     };
 
@@ -245,7 +292,7 @@ function talk(script) {
     box.textContent = ''; nm.textContent = '';
     setAuto(talkAuto);
     run(lines).then(() => {
-      clearInterval(typing); clearTimeout(autoT);
+      clearInterval(typing); clearTimeout(autoT); VOICE.stop();
       showLog(false); setCg(null);
       talking = null; res();
     });

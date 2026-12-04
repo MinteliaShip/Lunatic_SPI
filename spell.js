@@ -2,7 +2,7 @@
    形式1（v1.6.0）：ひらがな。番号で記録（当時の並び順を下に固定して保存）
    形式2（v1.7.0〜）：英数字（Base64）またはひらがな。名前で記録するので、分野やマスが増えても読める
    新しい版は、過去のすべての形式を読み込めるようにする。 */
-const APP_VERSION = '1.16.0';
+const APP_VERSION = '1.18.0';
 const SPELL_FMT = 2;
 const KANA = 'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわんがぎぐげござじずぜぞだでどばびぶべぼぱ';
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
@@ -52,7 +52,8 @@ function dec6(s, alpha) {
 function spellData() {
   const sv = G.save;
   // 短くするため1文字のキーを使う。項目は名前（ID）で持つので、版が変わっても読める
-  const o = { f: SPELL_FMT, a: APP_VERSION, t: [G.settings.speed, G.settings.len, +!!G.settings.assist, +!!G.settings.navi, +!!G.settings.tap2, +!!G.settings.unlocked] };
+  const o = { f: SPELL_FMT, a: APP_VERSION, t: [G.settings.speed, G.settings.len, +!!G.settings.assist, +!!G.settings.navi, +!!G.settings.tap2, +!!G.settings.unlocked, +!!G.settings.voice] };
+  if ((G.settings.endings || []).length) o.e = G.settings.endings.join(',');
   if (Object.keys(SPISTAT).length) o.q = SPISTAT;
   if (sv) o.s = { n: sv.name, g: sv.stage, c: Object.keys(sv.cleared).filter(k => sv.cleared[k]).join(','), h: sv.shards.join(','), d: +!!sv.done, p: G.points, b: sv.best || {}, v: sv.navi || 0, k: +!!sv.kana, ...(sv.flags && Object.keys(sv.flags).length ? { f: sv.flags } : {}) };
   o.w = G.points;
@@ -131,7 +132,8 @@ function fromV1(o) {
 }
 function fromV2(o) {
   const n = { fmt: o.f || 2, app: o.a };
-  if (Array.isArray(o.t)) n.settings = { speed: o.t[0], len: o.t[1], assist: o.t[2] === undefined ? undefined : !!o.t[2], navi: o.t[3] === undefined ? undefined : !!o.t[3], tap2: o.t[4] === undefined ? undefined : !!o.t[4], unlocked: o.t[5] === undefined ? undefined : !!o.t[5] };
+  if (Array.isArray(o.t)) n.settings = { speed: o.t[0], len: o.t[1], assist: o.t[2] === undefined ? undefined : !!o.t[2], navi: o.t[3] === undefined ? undefined : !!o.t[3], tap2: o.t[4] === undefined ? undefined : !!o.t[4], unlocked: o.t[5] === undefined ? undefined : !!o.t[5], voice: o.t[6] === undefined ? undefined : !!o.t[6] };
+  if (o.e) n.endings = String(o.e).split(',').filter(Boolean);
   if (o.q) n.spi = o.q;
   if (o.s) n.save = { name: o.s.n, stage: o.s.g, cleared: String(o.s.c || '').split(',').filter(Boolean), shards: String(o.s.h || '').split(',').filter(Boolean), done: !!o.s.d, points: o.s.p, best: o.s.b, navi: o.s.v || 0, kana: !!o.s.k, flags: o.s.f || {} };
   if (o.w !== undefined) n.points = o.w; else if (o.s && o.s.p !== undefined) n.points = o.s.p;
@@ -145,6 +147,8 @@ function applySpell(o) {
     assist: st.assist ?? G.settings.assist, navi: st.navi ?? G.settings.navi, tap2: st.tap2 ?? G.settings.tap2,
   });
   if (st.unlocked) G.settings.unlocked = true;
+  if (st.voice !== undefined) G.settings.voice = st.voice;
+  if (Array.isArray(o.endings)) G.settings.endings = [...new Set([...(G.settings.endings || []), ...o.endings.filter(id => ENDINGS.some(e => e.id === id))])];
   if (o.points !== undefined) G.points = Math.max(0, o.points | 0);
   if (o.spi && typeof o.spi === 'object') {
     SPISTAT = {};

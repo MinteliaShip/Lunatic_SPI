@@ -43,7 +43,8 @@ class Match {
     if (p.human) return;
     const c = CHARS[p.id];
     if (!c.q || !c.q[key]) return;
-    this.shout(p, c.q[key]);
+    const v = c.q[key]; // 文字列、または候補の配列（ランダムに1つ）
+    this.shout(p, Array.isArray(v) ? v[Math.floor(Math.random() * v.length)] : v);
   }
   shout(p, text) {
     if (p.human) { this.msg = text; this.render(); return; }

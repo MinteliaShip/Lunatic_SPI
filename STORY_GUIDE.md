@@ -32,6 +32,8 @@
 | 呼び出し | `{ call: '台本名' }` | 別の台本を再生して、終わったら戻る |
 | 条件 | `{ if: 'shards>=2', then: [...], else: [...] }` | 条件で分ける。`then` の代わりに `call: '台本名'` も可 |
 | 選択肢 | `{ choice: [['助ける','help'], ['逃げる','run']], to: 'route' }` | 選んだ値をフラグに入れる |
+| 振り分け | `{ branch: [['cha>=5 && aff>=5','end_leader'], ['aff>=5','end_friend']], else: 'end_normal' }` | 上から順に条件を調べ、最初に合った台本を再生する |
+| エンド回収 | `{ ending: 'leader' }` | そのエンドを回収済みにする（`story.js` の `ENDINGS` に一覧） |
 | 処理 | `{ run: 'crash' }` | プログラム側に登録した処理を呼ぶ（`TALK_HOOKS`） |
 | 終了 | `{ end: true }` | その場で会話を終える |
 
@@ -41,6 +43,9 @@
 ### 条件の書き方
 
 - `shards>=2`：月のかけらの数。ほかに `stage`、`navi`（ナビを使った対局数）、`points`、`cleared` が使えます
+- `cha` `aff` `inm`：カリスマ度・好感度・淫夢度。フラグ名が `ch_` で始まる選択肢の値（A・B・C）を数えたものです
+  - 本編の選択肢は `{ choice: [{ t: '…', v: 'A', then: [...] }, …], to: 'ch_マスID' }` の形です
+  - A＝カリスマ度、B＝好感度、C＝淫夢度が上がります。同じマスで選び直すと上書きされます
 - `route==help`：フラグの値を比べる。比較には `== != >= <= > <` が使えます
 - `met_kana`／`!met_kana`：フラグがある／ない
 - `stage>=3 && navi>=5`、`a || b`：かつ／または
@@ -96,3 +101,14 @@ ASSETS.chara.master = { src: 'assets/chara/master.webp', name: 'マスター' };
 - 音声ファイルのBGMや効果音が登録されていない名前は、合成音源（`audio.js`）から探します。
 - 合成BGMは `study` `title` `map` `talk` `battle` `mini` `tense` `calm` の8曲です。
 - 合成効果音は `click` `tile` `select` `riichi` `call` `win` `lose` `draw` `ok` `ng` `unlock` `error` `page` です。
+
+## 読み上げ（フルボイス）
+
+- 会話画面の VOICE ボタン、または設定の「会話の読み上げ」でオン・オフします。
+- 端末の音声合成（日本語の声）で読み上げます。声の種類は、端末やブラウザによって変わります。
+- キャラごとの声の高さ・速さは `assets.js` の `ASSETS.voice` で変えます。
+  - `pitch`：声の高さ（0〜2）
+  - `rate`：速さ
+  - `name`：端末の声の名前の一部（例 `'Kyoko'`、`'Haruka'`）
+  - `pick`：何番目の日本語の声を使うか
+- 読み間違える言葉は、`ASSETS.yomi` に「表記: 読み」で足します。
